@@ -430,6 +430,7 @@ input[type=month].btn{padding:5px 8px}
      ДТП/рік = к-сть × [Ремонт − max(0; Ремонт − Франшиза) × min(1; Страхова сума ÷ Вартість авто) + Евакуатор]
 
 3) Водій за місяць = Брутто + ЄСВ 22% (не менше 22% від МЗП 8 647 грн)
+   Брутто = Чистими на руки + ПДФО 18% + ВЗ 5% (утримує і сплачує роботодавець — податковий агент)
    Грейдова (на руки) = MIN(Стеля; Поріг × год.факт ÷ год.план + км × ставка + точки × 15 + посилки × 8)
      у собівартості: частка за км → Cz, за точки → вартість точки, оклад і посилки → Cp
    Ставка на руки (за місяць або день × робочі дні): Брутто = На руки ÷ 0,77
@@ -467,10 +468,11 @@ input[type=month].btn{padding:5px 8px}
         <table>
           <tbody>
             <tr><td>Мінімальна зарплата 2026</td><td class="n">8 647 грн</td></tr>
-            <tr><td>ЄСВ роботодавця</td><td class="n">22%</td></tr>
+            <tr><td>ЄСВ — нарахування на фонд оплати праці (за рахунок роботодавця)</td><td class="n">22%</td></tr>
             <tr><td>Мінімальний ЄСВ</td><td class="n">1 902,34 грн</td></tr>
-            <tr><td>Макс. база ЄСВ (20 МЗП)</td><td class="n">172 940 грн</td></tr>
-            <tr><td>Утримання з працівника: ПДФО + ВЗ</td><td class="n">18% + 5%</td></tr>
+            <tr><td>Макс. база ЄСВ (20 МЗП; 15 МЗП — лише для військових і поліції)</td><td class="n">172 940 грн</td></tr>
+            <tr><td>ПДФО + військовий збір: утримує з нарахованої зарплати і сплачує роботодавець (податковий агент)</td><td class="n">18% + 5%</td></tr>
+            <tr><td>Податкова соціальна пільга (лише при доході ≤ 4 660 грн/міс)</td><td class="n">1 664 грн</td></tr>
             <tr><td>ПДВ</td><td class="n">20%</td></tr>
             <tr><td>Норма палива на транспортну роботу (дизель / бензин)</td><td class="n">1,3 / 2,0 л на 100 т·км</td></tr>
             <tr><td>ОСЦПВ: ліміт на майно (на потерпілого / подію)</td><td class="n">250 тис. / 1,25 млн грн</td></tr>
@@ -508,7 +510,7 @@ input[type=month].btn{padding:5px 8px}
         <li id="src-lardi">Lardi-Trans. «Як правильно розрахувати собівартість вантажоперевезення», 24.03.2026: статті витрат, надбавки до палива, добові 300–500 грн, ЄСВ 22%, ТО 0,8–1,2 грн/км, шини 40–60 тис. грн / 80–100 тис. км, накладні 12%, маржа 20%, запас часу 15–20%, повернення з покриттям 60–70% краще за порожній пробіг. — <a href="https://lardi-trans.de/en/news/kak-pravilno-rasschitat-sebestoimost-gruzoperevozki/" target="_blank" rel="noopener">lardi-trans.de</a></li>
         <li>Lardi-Trans. Route Cost Calculation (сторінка інструменту; новина від 06.08.2025). — <a href="https://lardi-trans.de/en/costCalculation/" target="_blank" rel="noopener">costCalculation</a>, <a href="https://lardi-trans.by/en/news/route-cost-calculation-new-feature-on-lardi-trans/" target="_blank" rel="noopener">новина</a>; тендери на біржі (перемагає найнижча ціна): <a href="https://lardi-trans.by/en/gruz/" target="_blank" rel="noopener">lardi-trans.by/en/gruz</a>; аналітика пального: <a href="https://lardi-trans.by/en/news/fuel-price-analytics-updated/" target="_blank" rel="noopener">новина</a></li>
         <li id="src-fuel">Ціни на дизель: середня 94,64 грн/л, 02.12.2026 — <a href="https://znaj.org/cziny-na-palne/" target="_blank" rel="noopener">znaj.org</a>; мережі 02.12.2026 (ОККО/WOG 98,90, Укрнафта 93,90, UPG 94,62) — <a href="https://kstati.dp.ua/uk/ekonomika/cini-na-azs-u-kamyanskomu-na-ranok-2-grudnya" target="_blank" rel="noopener">kstati.dp.ua</a>; за місяць дизель подешевшав на 8–11,60 грн/л — <a href="https://glavcom.ua/economics/personal-money/tsini-na-palne-2-hrudnja-2026-roku-skilki-koshtujut-benzin-dizel-ta-haz-na-azs-1159398.html" target="_blank" rel="noopener">Главком</a>; 16.11.2026 середня 102,52 грн/л — <a href="https://kurs.com.ua/novost/1488568-ogljad-cin-na-azs-dizel-deshevshae-a-premialnii-benzin-znovu-pishov-vgoru" target="_blank" rel="noopener">Курс України (дані А-95)</a></li>
-        <li id="src-esv">МЗП 8 647 грн, мінімальний ЄСВ 1 902,34 грн, макс. база 172 940 грн (2026) — <a href="https://news.dtkt.ua/state/laws-and-regulations/103155-iakimi-budut-minimalna-zarplata-i-prozitkovii-minimum-u-2026-roci-a-takoz-insi-vazlivi-pokazniki" target="_blank" rel="noopener">dtkt.ua</a>, <a href="https://buhplatforma.com.ua/article/18422-minimalna-zarplata-2026-skilky-platytymut-iak-zminiatsia-podatky-i-chysti-vyplaty" target="_blank" rel="noopener">buhplatforma</a>; ПДФО 18% і військовий збір 5% — <a href="https://vikna.tv/dlia-tebe/robota/minimalna-zarplata-u-2026-roczi-shho-vidomo-pro-pidvyshhennya/" target="_blank" rel="noopener">vikna.tv</a></li>
+        <li id="src-esv">МЗП 8 647 грн, мінімальний ЄСВ 1 902,34 грн, макс. база 172 940 грн (2026) — <a href="https://news.dtkt.ua/state/laws-and-regulations/103155-iakimi-budut-minimalna-zarplata-i-prozitkovii-minimum-u-2026-roci-a-takoz-insi-vazlivi-pokazniki" target="_blank" rel="noopener">dtkt.ua</a>, <a href="https://buhplatforma.com.ua/article/18422-minimalna-zarplata-2026-skilky-platytymut-iak-zminiatsia-podatky-i-chysti-vyplaty" target="_blank" rel="noopener">buhplatforma</a>; ПДФО 18% і військовий збір 5% — <a href="https://vikna.tv/dlia-tebe/robota/minimalna-zarplata-u-2026-roczi-shho-vidomo-pro-pidvyshhennya/" target="_blank" rel="noopener">vikna.tv</a>; утримання роботодавцем і приклади розрахунку 2026 — <a href="https://news.dtkt.ua/labor/compensation/106132-opodatkuvannia-zarplati-u-2026-roci-pravila-rozraxunku-pdfo-vz-ta-jesv-na-konkretnix-prikladax-vid-redakciyi" target="_blank" rel="noopener">dtkt.ua</a>, <a href="https://fakty.com.ua/ua/ukraine/20260106-yak-rozrahuvaty-podatok-na-zarplatu-pokrokova-instrukcziya/" target="_blank" rel="noopener">Факти</a>; макс. база ЄСВ 20 МЗП (15 МЗП — військові, поліція) — <a href="https://news.dtkt.ua/labor/social-protection/107533-iakii-maksimalnii-rozmir-doxodu-dlia-naraxuvannia-jesv-u-2026-roci" target="_blank" rel="noopener">dtkt.ua</a>; ПСП 2026 — <a href="https://rv.tax.gov.ua/data/material/000/840/976506/Podatkov_Zm_ni_2026_klyuchov_pokazniki_1_.pdf" target="_blank" rel="noopener">ДПС</a></li>
         <li id="src-salary">Work.ua, жовтень 2026: водій кат. C — 50 000 грн (медіана, Україна, 2 551 вакансія), Київ — 57 500 грн; водій вантажного фургона — 40 000 грн (за резюме). — <a href="https://www.work.ua/en/salary-driver+category+C" target="_blank" rel="noopener">кат. C</a>, <a href="https://www.work.ua/en/salary-kyiv-driver+category+c/" target="_blank" rel="noopener">Київ</a>, <a href="https://www.work.ua/en/salary-khmelnytskyi-cargo+van+driver/?count=by-resumes" target="_blank" rel="noopener">фургон</a>. <i>Чи це брутто чи «на руки», Work.ua не уточнює. У борді є перемикач.</i></li>
         <li>Скасування Норм №43 (наказ №1011 від 01.11.2023) і Методрекомендації insat.org.ua — <a href="https://buhgalter911.com/uk/news/news-1075860.html" target="_blank" rel="noopener">buhgalter911</a>; чинні з 17.11.2023, промзони до 5% — <a href="https://i.factor.ua/journals/bb/2023/december/issue-47/article-127346.html" target="_blank" rel="noopener">i.factor</a>; 1,3 л/100 т·км — <a href="https://i.factor.ua/ukr/journals/bb/2009/may/issue-18/article-70945.html" target="_blank" rel="noopener">i.factor</a>; подорожній лист 2026 — <a href="https://news.dtkt.ua/accounting/primary-documents/107252-podoroznii-list-dlia-obliku-roboti-avtotransportu-u-2026-r-oboviazkovi-rekviziti-zrazok-i-priklad-zapovnennia" target="_blank" rel="noopener">dtkt.ua</a></li>
         <li id="src-grade">Сітка грейдів водія-кур'єра G01: Поріг 21 000 / 21 000 / 22 000 / 22 000 / 23 000 / 23 000 і Стеля 30 000 / 30 000 / 31 000 / 31 000 / 33 000 / 33 000 грн (R1–R6), «маршрут 15 грн», «перевізник 8 грн». Це ваша таблиця системи грошової винагороди з чату від 23.03.2026; суми на руки. Перевірте актуальність.</li>
@@ -1349,17 +1351,19 @@ function renderBlocks(c){
       ${g.cap>0 ? (g.cut>0.5 ? `<div class="note small">✂️ Стеля зрізала <b>${uah(g.cut)}</b>. Додаткові км, точки й посилки цього місяця вже не збільшують зарплату.</div>`
         : `<p class="small">До стелі лишилось <b>${uah(g.left)}</b>${isFinite(g.ptsToCap)?` — водій упреться в неї приблизно на <b>${fmt(Math.max(0,g.ptsToCap),0)}</b> точках за місяць (за поточних км і посилок)`:""}.</p>`) : ""}`;
     }
-    dO.innerHTML = gh + `<h3 style="margin-top:8px">🧾 Податки і витрати роботодавця за місяць</h3><table><tbody>
-      <tr${isNet(S.driver.salary_type)?' class="hl"':""}><td>На руки водію</td><td class="n">${uah(x.net)}</td></tr>
-      <tr><td>ПДФО 18%</td><td class="n">${uah(x.pdfo)}</td></tr>
-      <tr><td>Військовий збір 5%</td><td class="n">${uah(x.vz)}</td></tr>
-      <tr${!isNet(S.driver.salary_type)?' class="hl"':""}><td>Брутто (нараховано)</td><td class="n">${uah(x.gross)}</td></tr>
-      <tr><td>ЄСВ ${fmt(S.driver.esv_pct,0)}% (роботодавець)${x.esvTopUp?" — від МЗП":""}</td><td class="n">${uah(x.esv)}</td></tr>
-      <tr class="tot"><td>Витрати роботодавця</td><td class="n">${uah(x.employer)}</td></tr>
+    const netIn = isNet(S.driver.salary_type);
+    dO.innerHTML = gh + `<h3 style="margin-top:8px">🧾 Зарплата, податки і витрати роботодавця за місяць</h3><table><tbody>
+      <tr${!netIn?' class="hl"':""}><td><b>Нараховано (брутто)</b> — фонд оплати праці</td><td class="n">${uah(x.gross)}</td></tr>
+      <tr><td>− ПДФО 18% <span class="small muted">утримує і сплачує роботодавець (податковий агент)</span></td><td class="n">${uah(x.pdfo)}</td></tr>
+      <tr><td>− Військовий збір 5% <span class="small muted">утримує і сплачує роботодавець (податковий агент)</span></td><td class="n">${uah(x.vz)}</td></tr>
+      <tr${netIn?' class="hl"':""}><td><b>= Чистими на руки водію</b></td><td class="n"><b>${uah(x.net)}</b></td></tr>
+      <tr><td>+ ЄСВ ${fmt(S.driver.esv_pct,0)}% <span class="small muted">нарахування на фонд оплати праці, зверху за рахунок роботодавця${x.esvTopUp?"; не менше ніж з МЗП":""}</span></td><td class="n">${uah(x.esv)}</td></tr>
+      <tr class="tot"><td>Разом витрати роботодавця (брутто + ЄСВ)</td><td class="n">${uah(x.employer)}</td></tr>
+      <tr><td>з них податки й внески до бюджету (ПДФО + ВЗ + ЄСВ)</td><td class="n">${uah(x.pdfo+x.vz+x.esv)} <span class="small muted">(${pct(x.employer>0?(x.pdfo+x.vz+x.esv)/x.employer:NaN)})</span></td></tr>
       <tr><td>на 1 робочий день / на 1 годину</td><td class="n">${uah(x.perDay)} / ${uah(x.perHour)}</td></tr>
       ${g?`<tr><td>У собівартості: за км / за точку / постійна частина</td><td class="n">${fmt(x.perKm,2)} грн/км · ${fmt(x.perPoint,2)} грн · ${uah(x.empFixed)}</td></tr>`:""}</tbody></table>
       ${x.belowMin?`<div class="note badbox small">⚠️ Брутто ${uah(x.gross)} нижче мінімальної зарплати ${uah(MZP)}. За повний місяць доплата до МЗП обов'язкова, а ЄСВ рахується не менше ніж з МЗП.</div>`:""}
-      <p class="small muted">Податки рахуються «вниз»: ${isNet(S.driver.salary_type)?"брутто = на руки ÷ 0,77":"на руки = брутто × 0,77"} (ПДФО 18% + ВЗ 5%). ЄСВ 22% роботодавець платить зверху. Добові сюди не входять.${g?" Оплата за км входить у змінні витрати (Cz), за точки — у вартість точки маршруту, оклад і посилки — у постійну частину (Cp).":""}</p>`;
+      <p class="small muted">Водій отримує чисту суму: ПДФО і військовий збір роботодавець як податковий агент утримує з нарахованої зарплати й сам сплачує до бюджету. ЄСВ — окреме нарахування на фонд оплати праці за рахунок роботодавця. ${netIn?"Для ставки на руки: брутто = на руки ÷ 0,77.":"Для окладу брутто: на руки = брутто × 0,77."} Податкова соціальна пільга не враховується: у 2026 році вона діє лише при доході до 4 660 грн/міс (для батьків двох і більше дітей — × кількість дітей). Добові сюди не входять.${g?" Оплата за км входить у змінні витрати (Cz), за точки — у вартість точки маршруту, оклад і посилки — у постійну частину (Cp).":""}</p>`;
   }
 }
 
@@ -1601,7 +1605,7 @@ function render(){
     if(S.ops.empty_pct>0) ins.push(`↩️ Порожній пробіг ${fmt(S.ops.empty_pct,0)}% збільшує ціну 1 км з вантажем на <b>${pct(c.costLoadedKm/c.costKm-1)}</b>. Шукайте зворотні завантаження.`);
     else ins.push(`↩️ Порожній пробіг зараз 0%. Якщо авто повертається порожнім, укажіть частку, інакше ціна за км з вантажем буде занижена.`);
     if(S.trip.market_rate_km>0){ const diff = S.trip.market_rate_km/(c.costLoadedKm) - 1; ins.push(`📉 Ринкова ставка ${fmt(S.trip.market_rate_km)} грн/км ${diff>=0?"вища":"нижча"} за вашу собівартість км з вантажем на <b>${pct(Math.abs(diff))}</b>${diff<0?" — на такому напрямку ви працюєте в збиток.":"."}`); }
-    ins.push(`👤 Водій коштує <b>${uah(c.driverMonth)}/міс</b>: на руки ${uah(c.drv.net)}, ПДФО + ВЗ ${uah(c.drv.pdfo+c.drv.vz)}, ЄСВ ${uah(c.drv.esv)}.`);
+    ins.push(`👤 Водій коштує <b>${uah(c.driverMonth)}/міс</b>: чистими на руки ${uah(c.drv.net)}, ПДФО + ВЗ (сплачує роботодавець як податковий агент) ${uah(c.drv.pdfo+c.drv.vz)}, ЄСВ на фонд оплати праці ${uah(c.drv.esv)}.`);
   }
   document.getElementById("insights").innerHTML = ins.map(x=>`<li>${x}</li>`).join("") || "<li class='muted'>Немає даних</li>";
 
