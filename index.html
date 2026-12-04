@@ -223,6 +223,7 @@ dialog#askDlg::backdrop{background:rgba(15,20,30,.45)}
   <nav class="tabs" role="tablist" id="tabs">
     <button role="tab" data-t="overview">📊 Огляд</button>
     <button role="tab" data-t="fleet">🚗 Автопарк</button>
+    <button role="tab" data-t="card">🪪 Картка авто</button>
     <button role="tab" data-t="renew">🔄 Оновлення парку</button>
     <button role="tab" data-t="fact">📒 Журнал факту</button>
     <button role="tab" data-t="sheet">🗓️ Табель авто</button>
@@ -282,6 +283,11 @@ dialog#askDlg::backdrop{background:rgba(15,20,30,.45)}
       <div class="tw" style="margin-top:8px"><div id="driversFields"></div></div>
       <p class="small muted">Водії з довідника обираються в табелі. Новий водій можна додати й одразу у вікні дня табеля.</p>
     </div>
+  </section>
+
+  <!-- ТАБЕЛЬ -->
+  <section class="tab" id="t-card">
+<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px"><button type="button" data-goto-tab="fleet">← До автопарку</button><select id="cardPick" class="btn" aria-label="Інше авто" style="max-width:100%;min-width:0;flex:1 1 220px"></select></div>
     <div class="card" id="cardWrap">
       <div class="blk-h"><h2 id="cardTitle">🪪 Картка авто</h2><div class="blk-btns"><button type="button" data-expand="cardWrap">⊞ Розгорнути все</button><button type="button" data-collapse="cardWrap">⊟ Згорнути все</button></div></div>
       <div id="cardAlerts" style="margin-top:8px"></div>
@@ -289,7 +295,6 @@ dialog#askDlg::backdrop{background:rgba(15,20,30,.45)}
     </div>
   </section>
 
-  <!-- ТАБЕЛЬ -->
   <section class="tab" id="t-renew">
     <div class="bluf" id="renBluf"></div>
     <div class="grid3" id="fieldsRenew"></div>
@@ -1993,6 +1998,7 @@ function renderFleet(c){
   // селектор авто
   const opts = S.fleet.map(e=>{ const d = e.uid===S.active ? S : e.data; return `<option value="${e.uid}" ${e.uid===S.active?"selected":""}>🚗 ${esc(vehLabel(d))}</option>`; }).join("");
   if(sel.innerHTML !== opts && document.activeElement!==sel) sel.innerHTML = opts;
+  const cp = document.getElementById("cardPick"); if(cp && cp.innerHTML !== opts && document.activeElement!==cp) cp.innerHTML = opts;
   document.getElementById("actVeh").innerHTML = `Розрахунок для: <b>${esc(vehLabel(S))}</b>${S.card.status!=="active"?` · ${esc(lbl(STATUS,S.card.status))}`:""}`;
   // таблиця парку
   let tot = 0, totKm = 0, nAct = 0; const allAlerts = [];
@@ -2704,9 +2710,11 @@ document.addEventListener("click", e=>{ const a=e.target.closest("a[data-goto]")
 
 const sel = document.getElementById("preset");
 sel.addEventListener("change", e=>{ e.stopPropagation(); loadVehicle(sel.value); sel.blur(); });
+document.getElementById("cardPick").addEventListener("change", e=>{ e.stopPropagation(); loadVehicle(e.target.value); e.target.blur(); });
 document.addEventListener("click", e=>{
   const row = e.target.closest("#tblFleet tr[data-uid], #tblVal tr[data-uid]");
-  if(row){ const fromVal = !!row.closest("#tblVal"); if(row.dataset.uid!==S.active) loadVehicle(row.dataset.uid); const cw = document.getElementById("cardWrap"); if(cw){ const gid = fromVal ? "cVal" : "cId"; S.open[gid] = true; const dt = cw.querySelector(`details[data-open-id="${gid}"]`); if(dt) dt.open = true; try{ cw.scrollIntoView({behavior:"smooth", block:"start"}); }catch(_){} } return; }
+  if(row){ const fromVal = !!row.closest("#tblVal"); if(row.dataset.uid!==S.active) loadVehicle(row.dataset.uid); const gid = fromVal ? "cVal" : "cId"; S.open[gid] = true; const dt = document.querySelector(`#cardWrap details[data-open-id="${gid}"]`); if(dt) dt.open = true; setTab("card"); try{ window.scrollTo(0,0); }catch(_){} return; }
+  const gt = e.target.closest("[data-goto-tab]"); if(gt){ setTab(gt.dataset.gotoTab); return; }
   const b = e.target.closest("button[data-act]"); if(!b) return;
   const act = b.dataset.act;
   if(act==="impxlsx") document.getElementById("fXlsx").click();
@@ -2858,7 +2866,7 @@ document.getElementById("shareBar").addEventListener("click", e=>{
 window.addEventListener("beforeunload", e=>{ if(SHARED && S && stateKey(S)!==BASEKEY && !PUBLISHING){ e.preventDefault(); e.returnValue = ""; } });
 S = load();
 renderFields(); renderChecks(); render(); renderShareBar();
-const TABS = {overview:1,fleet:1,renew:1,fact:1,sheet:1,inputs:1,trip:1,route:1,quote:1,sens:1,soft:1,method:1};
+const TABS = {overview:1,fleet:1,card:1,renew:1,fact:1,sheet:1,inputs:1,trip:1,route:1,quote:1,sens:1,soft:1,method:1};
 const h0 = (location.hash||"#overview").slice(1);
 setTab(h0 in TABS ? h0 : "overview");
 
