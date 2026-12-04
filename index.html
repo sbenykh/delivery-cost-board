@@ -60,7 +60,7 @@ legend{font-weight:600;padding:0 6px}
 .f label{font-size:13px}
 .f .h{display:block;font-size:11px;color:var(--muted);line-height:1.35}
 .inp{display:flex;align-items:center;gap:4px}
-.inp input[type=text],.inp select{width:100%;font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--ink);text-align:right}
+.inp input[type=text],.inp input[type=date],.inp select{width:100%;font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--ink);text-align:right}
 .inp select{text-align:left}
 .inp .u{font-size:11px;color:var(--muted);min-width:42px}
 .f.demo .inp input,.f.demo .inp select{background:var(--demo);border-color:var(--demo-line)}
@@ -113,6 +113,12 @@ details.grp .info p{margin:4px 0}
 .f.pair{grid-template-columns:minmax(0,1fr) 128px 128px}
 .f.pair .op{font-size:12px;color:var(--muted);min-width:10px}
 .pv{display:block;font-size:11px;color:var(--good);font-weight:600}
+.inp input[type=date]{text-align:left;min-width:0}
+#tblFleet tr[data-uid]{cursor:pointer}
+#tblFleet tr[data-uid]:hover td{background:var(--accent-soft)}
+.pill.ok{color:var(--good);border-color:var(--good)}.pill.warn{color:var(--warn);border-color:var(--warn)}.pill.bad{color:var(--bad);border-color:var(--bad)}
+.actveh{font-size:13px;color:var(--muted);margin-top:2px}
+.actveh b{color:var(--ink)}
 @media (max-width:1100px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.ladder{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:860px){.grid2,.grid3{grid-template-columns:1fr}}
 @media (max-width:560px){
@@ -132,13 +138,14 @@ details.grp .info p{margin:4px 0}
     <div>
       <h1>🚚 Собівартість доставки — борд розрахунку</h1>
       <div class="sub">Вартість 1 км · 1 години · рейсу · точки доставки → ціна для клієнта. Нормативи та ціни станом на <b>04.12.2026</b></div>
+      <div class="actveh" id="actVeh"></div>
     </div>
     <div class="btns">
-      <select id="preset" aria-label="Пресет автомобіля" class="btn"></select>
+      <select id="preset" aria-label="Активне авто" class="btn" title="Авто, для якого рахує борд"></select>
       <button id="bCopy" title="Скопіювати підсумок у буфер">📋 Підсумок</button>
       <button id="bExport" title="Зберегти налаштування у файл">💾 Експорт</button>
       <button id="bImport" title="Завантажити налаштування з файлу">📂 Імпорт</button>
-      <button id="bReset" title="Повернути значення пресету">↺ Скинути</button>
+      <button id="bReset" title="Повернути витрати активного авто до шаблону (картка збережеться)">↺ Скинути витрати</button>
       <button id="bPrint">🖨️ Друк</button>
       <input type="file" id="fImport" accept="application/json" hidden>
     </div>
@@ -150,6 +157,7 @@ details.grp .info p{margin:4px 0}
 
   <nav class="tabs" role="tablist" id="tabs">
     <button role="tab" data-t="overview">📊 Огляд</button>
+    <button role="tab" data-t="fleet">🚗 Автопарк</button>
     <button role="tab" data-t="inputs">🚚 Авто і витрати</button>
     <button role="tab" data-t="trip">🧭 Рейс</button>
     <button role="tab" data-t="route">📦 Розвізний маршрут</button>
@@ -177,6 +185,26 @@ details.grp .info p{margin:4px 0}
     <div class="card">
       <h2>🎯 Що з цього випливає</h2>
       <ul id="insights"></ul>
+    </div>
+  </section>
+
+  <!-- АВТОПАРК -->
+  <section class="tab" id="t-fleet">
+    <div class="bluf" id="fleetBluf"></div>
+    <div class="card">
+      <div class="blk-h"><h2>🚗 Автопарк</h2><div class="blk-btns">
+        <button type="button" data-act="add" data-p="van">➕ Фургон</button>
+        <button type="button" data-act="add" data-p="truck">➕ Фура</button>
+        <button type="button" data-act="add" data-p="empty">➕ Порожнє</button>
+        <button type="button" data-act="dup">📄 Дублювати активне</button>
+        <button type="button" data-act="del">🗑️ Видалити активне</button></div></div>
+      <div class="tw" style="margin-top:8px"><table id="tblFleet"></table></div>
+      <p class="small muted">Натисніть рядок, щоб зробити авто активним: усі вкладки рахуватимуть для нього. У кожного авто власні витрати, водій і маршрут. Сітка грейдів, чеклісти й параметри рейсу спільні.</p>
+    </div>
+    <div class="card" id="cardWrap">
+      <div class="blk-h"><h2 id="cardTitle">🪪 Картка авто</h2><div class="blk-btns"><button type="button" data-expand="cardWrap">⊞ Розгорнути все</button><button type="button" data-collapse="cardWrap">⊟ Згорнути все</button></div></div>
+      <div id="cardAlerts" style="margin-top:8px"></div>
+      <div id="cardFields"></div>
     </div>
   </section>
 
@@ -466,7 +494,14 @@ details.grp .info p{margin:4px 0}
 <script>
 "use strict";
 const MZP = 8647, ESV_MIN = 1902.34, PDFO = 0.18, VZ = 0.05, NET_K = 1 - PDFO - VZ, VAT = 0.20;
-const LS_KEY = "deliveryCostBoard.v2", LS_OLD = "deliveryCostBoard.v1";
+const LS_KEY = "deliveryCostBoard.v3", LS_V2 = "deliveryCostBoard.v2", LS_OLD = "deliveryCostBoard.v1";
+const PER_VEH = ["preset","card","veh","ins","fx","rep","driver","ops","route"];
+const CARD0 = {id:"",plate:"",make:"",model:"",modification:"",year:0,vin:"",body:"van",category:"B",gvw_t:0,volume_m3:0,pallets:0,dims:"",
+  fuel:"diesel",engine_l:0,power_hp:0,euro:"",norm_l100:0,tank_l:0,own:"own",buy_date:"",lessor:"",lease_end:"",
+  start_date:"",start_km:0,cur_date:"",cur_km:0,next_service_km:0,osago_to:"",kasko_to:"",gc_to:"",inspect_to:"",tacho_to:"",
+  tires_size:"",tires_season:"summer",tires_date:"",status:"active",driver_name:"",branch:"",gps_id:"",equipment:"",notes:""};
+const todayISO = () => { const d=new Date(); return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10); };
+const newUid = () => "v"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 
 const INS0 = {kasko_on:false,kasko_sum_auto:true,kasko_sum:0,kasko_tariff_pct:0,kasko_premium:0,kasko_fr_type:"pct",kasko_fr_value:0,kasko_fr_theft_pct:0,kasko_fr_glass_pct:0,kasko_install_pct:0,kasko_war:0,
   osago_premium:0,osago_trailer:0,dcv_on:false,dcv_limit:0,dcv_premium:0,gc_price:0,gc_count:0,gc_trailer_price:0,gc_trailer_count:0,cargo_premium:0,nv_premium:0,ins_other:0};
@@ -477,12 +512,12 @@ const REP0 = {to_cost:0,to_interval:0,parts_cost:0,parts_interval:0,current_km:0
 const GRID0 = {R1:{b:21000,c:30000},R2:{b:21000,c:30000},R3:{b:22000,c:31000},R4:{b:22000,c:31000},R5:{b:23000,c:33000},R6:{b:23000,c:33000}};
 const DRV0 = {salary_type:"net_month",salary:0,bonus:0,esv_pct:22,per_diem:0,per_diem_days:0,work_days:22,hours_day:8,
   g_rank:"R1",g_base:0,g_cap:0,plan_hours:0,fact_hours:0,rate_km:0,rate_point:15,points_month:0,rate_parcel:8,parcels_month:0};
-const clone = o => JSON.parse(JSON.stringify(o));
-function mk(p){ return Object.assign({ins:Object.assign(clone(INS0),p.ins||{}), fx:Object.assign(clone(FX0),p.fx||{}), rep:Object.assign(clone(REP0),p.rep||{}), grid:clone(GRID0), driver:Object.assign(clone(DRV0),p.driver||{})}, Object.fromEntries(Object.entries(p).filter(([k])=>!["ins","fx","rep","driver"].includes(k)))); }
+const clone = o => o===undefined ? undefined : JSON.parse(JSON.stringify(o));
+function mk(p){ return Object.assign({ins:Object.assign(clone(INS0),p.ins||{}), fx:Object.assign(clone(FX0),p.fx||{}), rep:Object.assign(clone(REP0),p.rep||{}), grid:clone(GRID0), driver:Object.assign(clone(DRV0),p.driver||{}), card:Object.assign(clone(CARD0),p.card||{})}, Object.fromEntries(Object.entries(p).filter(([k])=>!["ins","fx","rep","driver","card"].includes(k)))); }
 
 const PRESETS = {
   van: mk({
-    title: "Фургон до 3,5 т (демо)",
+    title: "Фургон до 3,5 т (демо)", card:{body:"van",category:"B",fuel:"diesel"},
     veh:{name:"Фургон до 3,5 т",payload_t:1.5,price:1500000,residual_pct:30,dep_method:"years",life_km:300000,life_years:5,capital_rate:0,
          cons:11,corr_load:0,corr_winter:0,corr_city:0,fuel_price:94.64,adblue_pct:0,adblue_price:0,tire_set_cost:24000,tire_life_km:60000},
     ins:{osago_premium:3650}, fx:{other_month:1500}, rep:{current_km:1.5},
@@ -493,7 +528,7 @@ const PRESETS = {
     clause:{base_fuel:94.64}, defer:{days:0,rate:0}, be:{price_km:0}
   }),
   truck: mk({
-    title: "Фура 20 т (приклад Lardi-Trans, 03.2026)",
+    title: "Фура 20 т (приклад Lardi-Trans, 03.2026)", card:{body:"curtain",category:"CE",fuel:"diesel",make:"Mercedes-Benz",model:"Actros"},
     veh:{name:"Фура 20 т (Actros, приклад Lardi)",payload_t:20,price:2000000,residual_pct:0,dep_method:"km",life_km:1000000,life_years:5,capital_rate:0,
          cons:30,corr_load:0,corr_winter:0,corr_city:0,fuel_price:94.64,adblue_pct:0,adblue_price:0,tire_set_cost:50000,tire_life_km:90000},
     rep:{current_km:1.0},
@@ -726,6 +761,79 @@ const BLOCKS = [
  ]}
 ];
 
+const BODY = [["van","Суцільнометалевий фургон"],["box","Промтоварний / ізотермічний фургон"],["reefer","Рефрижератор"],["curtain","Тент"],["flatbed","Борт / платформа"],["tractor","Тягач"],["other","Інше"]];
+const FUEL = [["diesel","Дизель"],["petrol","Бензин"],["lpg","Газ / бензин"],["ev","Електро"],["hybrid","Гібрид"]];
+const OWN = [["own","Власне"],["lease","Лізинг"],["credit","Кредит"],["rent","Оренда"]];
+const STATUS = [["active","В роботі"],["repair","У ремонті"],["reserve","Резерв"],["sold","Продано / списано"]];
+const SEASON = [["summer","Літні"],["winter","Зимові"],["all","Всесезонні"]];
+const lbl = (list,v) => (list.find(x=>x[0]===v)||["",v||"—"])[1];
+const DOCS = [["card.osago_to","ОСЦПВ"],["card.kasko_to","КАСКО"],["card.gc_to","Зелена карта"],["card.inspect_to","Техогляд / ОТК"],["card.tacho_to","Тахограф"],["card.lease_end","Лізинг / оренда"]];
+const CARD_GROUPS = [
+ {id:"cId", title:"🪪 Ідентифікація", fields:[
+  {k:"card.id",l:"Внутрішній ID",t:"text",h:"Ваш код авто в обліку, наприклад AV-001"},
+  {k:"card.plate",l:"Держномер",t:"text"},
+  {k:"card.make",l:"Марка",t:"text"},
+  {k:"card.model",l:"Модель",t:"text"},
+  {k:"card.modification",l:"Модифікація / комплектація",t:"text"},
+  {k:"card.year",l:"Рік випуску",u:"рік"},
+  {k:"card.vin",l:"VIN",t:"text"},
+  {k:"veh.name",l:"Назва в розрахунках",t:"text"}
+ ]},
+ {id:"cBody", title:"📦 Кузов і вантажність", fields:[
+  {k:"card.body",l:"Тип кузова",t:"select",o:BODY},
+  {k:"card.category",l:"Категорія посвідчення водія",t:"select",o:[["B","B"],["C1","C1"],["C","C"],["CE","CE"]]},
+  {k:"card.gvw_t",l:"Повна маса",u:"т"},
+  {k:"veh.payload_t",l:"Вантажопідйомність",u:"т"},
+  {k:"card.volume_m3",l:"Об'єм кузова",u:"м³"},
+  {k:"card.pallets",l:"Місткість",u:"палет"},
+  {k:"card.dims",l:"Розміри кузова Д×Ш×В",t:"text",h:"наприклад 4,2 × 1,8 × 1,9 м"}
+ ]},
+ {id:"cEng", title:"⛽ Двигун і пальне", fields:[
+  {k:"card.fuel",l:"Тип пального",t:"select",o:FUEL},
+  {k:"card.engine_l",l:"Об'єм двигуна",u:"л"},
+  {k:"card.power_hp",l:"Потужність",u:"к.с."},
+  {k:"card.euro",l:"Екологічний клас",t:"text",h:"наприклад Euro 6"},
+  {k:"card.norm_l100",l:"Норма витрати (паспорт / Методрекомендації)",u:"л/100км",h:"Для контролю перевитрати"},
+  {k:"veh.cons",l:"Фактична витрата (у розрахунку)",u:"л/100км"},
+  {k:"card.tank_l",l:"Об'єм бака",u:"л"}
+ ], out:"eng"},
+ {id:"cOwn", title:"🏷️ Володіння", fields:[
+  {k:"card.own",l:"Форма володіння",t:"select",o:OWN},
+  {k:"card.buy_date",l:"Дата придбання / початку договору",t:"date"},
+  {k:"veh.price",l:"Вартість придбання (у розрахунку)",u:"грн"},
+  {k:"card.lessor",l:"Лізингодавець / орендодавець / банк",t:"text",show:s=>s.card.own!=="own"},
+  {k:"card.lease_end",l:"Закінчення договору",t:"date",show:s=>s.card.own!=="own"}
+ ]},
+ {id:"cKm", title:"🛣️ Пробіг", fields:[
+  {k:"card.start_date",l:"Дата початку ведення борду",t:"date"},
+  {k:"card.start_km",l:"Пробіг на початок ведення борду",u:"км",h:"Показник одометра на дату початку"},
+  {k:"card.cur_date",l:"Дата останнього показника",t:"date"},
+  {k:"card.cur_km",l:"Поточний пробіг (одометр)",u:"км"},
+  {k:"card.next_service_km",l:"Наступне ТО на пробігу",u:"км"}
+ ], out:"km"},
+ {id:"cDocs", title:"📅 Документи і строки", fields:[
+  {k:"card.osago_to",l:"ОСЦПВ діє до",t:"date"},
+  {k:"card.kasko_to",l:"КАСКО діє до",t:"date"},
+  {k:"card.gc_to",l:"Зелена карта діє до",t:"date"},
+  {k:"card.inspect_to",l:"Техогляд / ОТК до",t:"date"},
+  {k:"card.tacho_to",l:"Калібрування тахографа до",t:"date"}
+ ], out:"docs"},
+ {id:"cTires", title:"🛞 Шини", fields:[
+  {k:"card.tires_size",l:"Розмір шин",t:"text",h:"наприклад 225/65 R16C"},
+  {k:"card.tires_season",l:"Встановлено",t:"select",o:SEASON},
+  {k:"card.tires_date",l:"Дата встановлення",t:"date"}
+ ]},
+ {id:"cAssign", title:"👤 Закріплення і статус", fields:[
+  {k:"card.status",l:"Статус",t:"select",o:STATUS},
+  {k:"card.driver_name",l:"Закріплений водій",t:"text"},
+  {k:"card.branch",l:"Філія / підрозділ",t:"text"},
+  {k:"card.gps_id",l:"ID GPS-трекера",t:"text"}
+ ]},
+ {id:"cNotes", title:"🧰 Обладнання і примітки", fields:[
+  {k:"card.equipment",l:"Додаткове обладнання",t:"text",h:"гідроборт, холодильна установка, стелажі…"},
+  {k:"card.notes",l:"Примітки",t:"text"}
+ ]}
+];
 const F_TRIP = [
  {g:"🧭 Параметри рейсу", it:[
   {k:"trip.km_to_load",l:"Подача до завантаження (порожній)",u:"км"},
@@ -800,7 +908,14 @@ const CK = {
 
 /* ---------- стан ---------- */
 let S;
-function defaults(p){ const d = clone(PRESETS[p]); d.preset = p; d.checks = {}; d.open = {}; return d; }
+function vehDefaults(p){ const P = clone(PRESETS[PRESETS[p]?p:"empty"]); const d = {preset: PRESETS[p]?p:"empty"}; PER_VEH.forEach(k=>{ if(k!=="preset") d[k]=P[k]; }); return d; }
+function pickVeh(s){ const d={}; PER_VEH.forEach(k=>d[k]=clone(s[k])); return d; }
+function defaults(p){
+  const d = clone(PRESETS[p]); d.preset = p; d.checks = {}; d.open = {cId:true,cKm:true};
+  d.card.id = "AV-001"; d.card.start_date = todayISO(); d.card.cur_date = todayISO();
+  const uid = newUid(); d.fleet = [{uid, data: pickVeh(d)}]; d.active = uid;
+  return d;
+}
 function migrateV1(s){
   const veh = s.veh || {};
   s.rep = Object.assign({}, s.rep||{}); s.ins = Object.assign({}, s.ins||{}); s.fx = Object.assign({}, s.fx||{});
@@ -810,14 +925,61 @@ function migrateV1(s){
   if(s.driver && s.driver.salary_type===undefined) s.driver.salary_type = s.driver.salary_is_net ? "net_month" : "gross_month";
   return s;
 }
+function mergeVeh(data){
+  const base = vehDefaults(data.preset);
+  PER_VEH.forEach(k=>{ if(k==="preset") return; if(data[k] && typeof data[k]==="object") Object.assign(base[k], data[k]); });
+  return base;
+}
+function ensureFleet(s){
+  if(!Array.isArray(s.fleet) || !s.fleet.length){
+    s.card = Object.assign(clone(CARD0), s.card||{});
+    if(!s.card.id) s.card.id = "AV-001";
+    if(!s.card.start_date) s.card.start_date = todayISO();
+    const uid = newUid(); s.fleet = [{uid, data: pickVeh(Object.assign({}, s))}]; s.active = uid;
+  }
+  return s;
+}
 function load(){
   try{
-    let raw = localStorage.getItem(LS_KEY), s = null;
+    let s = null, raw = localStorage.getItem(LS_KEY);
     if(raw) s = JSON.parse(raw);
-    else { const old = localStorage.getItem(LS_OLD); if(old) s = migrateV1(JSON.parse(old)); }
-    if(s && PRESETS[s.preset]) return merge(defaults(s.preset), migrateV1(s));
+    else { const v2 = localStorage.getItem(LS_V2) || localStorage.getItem(LS_OLD); if(v2) s = migrateV1(JSON.parse(v2)); }
+    if(s && PRESETS[s.preset]) return normalize(s);
   }catch(e){}
   return defaults("van");
+}
+function normalize(s){
+  s = ensureFleet(migrateV1(s));
+  const base = merge(defaults(s.preset), s);
+  base.fleet = s.fleet.map(e=>({uid:e.uid||newUid(), data: mergeVeh(migrateV1(Object.assign({},e.data)))}));
+  if(!base.fleet.find(e=>e.uid===s.active)) base.active = base.fleet[0].uid; else base.active = s.active;
+  Object.assign(base, clone(base.fleet.find(e=>e.uid===base.active).data));
+  return base;
+}
+function syncActive(){ if(!S || !S.fleet) return; const e = S.fleet.find(x=>x.uid===S.active); if(e) e.data = pickVeh(S); }
+function loadVehicle(uid){
+  syncActive();
+  const e = S.fleet.find(x=>x.uid===uid); if(!e) return;
+  S.active = uid; Object.assign(S, clone(e.data));
+  save(); renderFields(); render();
+}
+function nextId(){ const nums = S.fleet.map(e=>{ const m=/(\d+)\s*$/.exec((e.data.card&&e.data.card.id)||""); return m?+m[1]:0; }); return "AV-"+String(Math.max(0,...nums)+1).padStart(3,"0"); }
+function addVehicle(p){
+  syncActive();
+  const d = vehDefaults(p); d.card.id = nextId(); d.card.start_date = todayISO(); d.card.cur_date = todayISO();
+  const uid = newUid(); S.fleet.push({uid, data:d}); loadVehicle(uid);
+}
+function dupVehicle(){
+  syncActive();
+  const d = pickVeh(S); d.card.id = nextId(); d.card.plate = ""; d.card.vin = ""; d.card.driver_name = ""; d.card.gps_id = "";
+  d.card.start_date = todayISO(); d.card.cur_date = todayISO(); d.card.start_km = 0; d.card.cur_km = 0; d.card.next_service_km = 0;
+  const uid = newUid(); S.fleet.push({uid, data:d}); loadVehicle(uid);
+}
+function delVehicle(){
+  if(S.fleet.length<2){ alertSafe("У парку має лишитися хоча б одне авто."); return; }
+  if(!confirmSafe(`Видалити ${S.card.id||"авто"} ${S.card.plate||""} з парку? Дані цього авто буде втрачено.`)) return;
+  S.fleet = S.fleet.filter(e=>e.uid!==S.active); S.active = S.fleet[0].uid;
+  Object.assign(S, clone(S.fleet[0].data)); save(); renderFields(); render();
 }
 function merge(base, s){
   for(const g of Object.keys(base)){
@@ -826,7 +988,7 @@ function merge(base, s){
   }
   return base;
 }
-function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); }catch(e){} }
+function save(){ syncActive(); try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); }catch(e){} }
 const get = (o,p)=>p.split(".").reduce((a,k)=>a==null?a:a[k],o);
 function set(o,p,v){ const ks=p.split("."); let a=o; for(let i=0;i<ks.length-1;i++){ a=a[ks[i]]; } a[ks[ks.length-1]]=v; }
 const num = v => { const n = parseFloat(String(v).replace(/\s/g,"").replace(",", ".")); return isFinite(n)?n:0; };
@@ -1013,6 +1175,7 @@ function fieldHTML(f,cid){
   let ctl;
   if(f.t==="select") ctl = `<select id="${id}" data-k="${f.k}" ${f.rerender?'data-rerender="1"':""}>${f.o.map(([ov,ol])=>`<option value="${ov}" ${ov===v?"selected":""}>${esc(ol)}</option>`).join("")}</select>`;
   else if(f.t==="text") ctl = `<input type="text" id="${id}" data-k="${f.k}" data-type="text" value="${esc(v)}" style="text-align:left">`;
+  else if(f.t==="date") ctl = `<input type="date" id="${id}" data-k="${f.k}" data-type="text" value="${esc(v||"")}">`;
   else ctl = numInput(f.k,id);
   return `<div class="f" data-f="${f.k}"><label for="${id}">${L} ${srcA}${hint}</label><div class="inp">${ctl}${U?`<span class="u" data-u="${f.k}">${U}</span>`:""}</div></div>`;
 }
@@ -1038,6 +1201,11 @@ function detailsHTML(g,lvl){
       ${ck}
     </div></details>`;
 }
+function cardHTML(){
+  return CARD_GROUPS.map(g=>`<details class="grp lvl1" data-open-id="${g.id}" ${S.open[g.id]?"open":""}>
+    <summary><span class="st">${g.title}</span><span class="sv" data-cardsum="${g.id}"></span></summary>
+    <div class="gb">${g.fields.map(f=>fieldHTML(f,g.id)).join("")}${g.out?`<div data-out="${g.out}"></div>`:""}</div></details>`).join("");
+}
 function blocksHTML(){
   return BLOCKS.map(b=>`<div class="card blk" id="${b.id}">
     <div class="blk-h"><h2>${b.title}</h2><div class="blk-btns"><button type="button" data-expand="${b.id}">⊞ Розгорнути все</button><button type="button" data-collapse="${b.id}">⊟ Згорнути все</button></div></div>
@@ -1053,10 +1221,11 @@ function srcFor(k){
 }
 const ALL_GROUPS = {fieldsL:F_L, fieldsTrip:F_TRIP, fieldsRoute:F_ROUTE, fieldsClause:F_CLAUSE, fieldsDefer:F_DEFER, fieldsBE:F_BE};
 function blockFields(){ const out=[]; const walk=g=>{ (g.fields||[]).forEach(f=>out.push(f)); (g.children||[]).forEach(walk); }; BLOCKS.forEach(b=>b.groups.forEach(walk)); return out; }
-function allFields(){ return Object.values(ALL_GROUPS).flatMap(gs=>gs.flatMap(g=>g.it)).concat(blockFields()); }
+function allFields(){ return Object.values(ALL_GROUPS).flatMap(gs=>gs.flatMap(g=>g.it)).concat(blockFields()).concat(CARD_GROUPS.flatMap(g=>g.fields)); }
 function renderFields(){
   for(const [id,g] of Object.entries(ALL_GROUPS)){ document.getElementById(id).innerHTML = groupsHTML(g,id); }
   document.getElementById("blocks").innerHTML = blocksHTML();
+  document.getElementById("cardFields").innerHTML = cardHTML();
   refreshFieldState();
 }
 function refreshFieldState(){
@@ -1155,8 +1324,91 @@ function renderBlocks(c){
   }
 }
 
+const fmtDate = d => d ? d.split("-").reverse().join(".") : "—";
+function daysLeft(d){ if(!d) return NaN; const t = new Date(d+"T00:00:00"), n = new Date(); n.setHours(0,0,0,0); return Math.round((t-n)/86400000); }
+function docStatus(d){ const n = daysLeft(d); if(!isFinite(n)) return {txt:"не вказано",cls:"",n:Infinity}; if(n<0) return {txt:`❌ прострочено ${-n} дн.`,cls:"bad",n}; if(n<=30) return {txt:`⚠️ ${n} дн. (до ${fmtDate(d)})`,cls:"warn",n}; return {txt:`✅ до ${fmtDate(d)}`,cls:"ok",n}; }
+function kmInfo(s){
+  const cd = s.card;
+  const driven = (cd.cur_km>0 && cd.cur_km>=cd.start_km) ? cd.cur_km - cd.start_km : NaN;
+  const days = (cd.start_date && cd.cur_date) ? (new Date(cd.cur_date) - new Date(cd.start_date))/86400000 : NaN;
+  const months = days/30.4375;
+  const avg = (isFinite(driven) && months>=0.5) ? driven/months : NaN;
+  const toService = (cd.next_service_km>0 && cd.cur_km>0) ? cd.next_service_km - cd.cur_km : NaN;
+  return {driven,days,months,avg,toService};
+}
+function alertsFor(s){
+  const out = [];
+  DOCS.forEach(([k,l])=>{ if(k==="card.lease_end" && s.card.own==="own") return; const st = docStatus(get(s,k)); if(st.cls==="bad"||st.cls==="warn") out.push({cls:st.cls, txt:`${l}: ${st.txt}`, n:st.n}); });
+  const ki = kmInfo(s);
+  if(isFinite(ki.toService) && ki.toService<=1000) out.push({cls: ki.toService<0?"bad":"warn", txt: ki.toService<0?`ТО: прострочено на ${fmt(-ki.toService,0)} км`:`ТО: через ${fmt(ki.toService,0)} км`, n: ki.toService/100});
+  if(s.card.norm_l100>0 && s.veh.cons > s.card.norm_l100*1.05) out.push({cls:"warn", txt:`Перевитрата пального: ${fmt(s.veh.cons,1)} проти норми ${fmt(s.card.norm_l100,1)} л/100 км`, n:999});
+  return out.sort((a,b)=>a.n-b.n);
+}
+const vehLabel = s => [s.card.id||"—", s.card.plate, [s.card.make,s.card.model].filter(Boolean).join(" ") || s.veh.name].filter(Boolean).join(" · ");
+function renderFleet(c){
+  syncActive();
+  // селектор авто
+  const opts = S.fleet.map(e=>{ const d = e.uid===S.active ? S : e.data; return `<option value="${e.uid}" ${e.uid===S.active?"selected":""}>🚗 ${esc(vehLabel(d))}</option>`; }).join("");
+  if(sel.innerHTML !== opts && document.activeElement!==sel) sel.innerHTML = opts;
+  document.getElementById("actVeh").innerHTML = `Розрахунок для: <b>${esc(vehLabel(S))}</b>${S.card.status!=="active"?` · ${esc(lbl(STATUS,S.card.status))}`:""}`;
+  // таблиця парку
+  let tot = 0, totKm = 0, nAct = 0; const allAlerts = [];
+  const rows = S.fleet.map(e=>{
+    const st = e.uid===S.active ? S : Object.assign(clone(S), clone(e.data));
+    const cc = e.uid===S.active ? c : calc(st);
+    const ki = kmInfo(st), al = alertsFor(st);
+    const counted = st.card.status!=="sold";
+    if(counted){ tot += isFinite(cc.total)?cc.total:0; totKm += st.ops.km_month||0; }
+    if(st.card.status==="active") nAct++;
+    al.forEach(a=>allAlerts.push(`${esc(st.card.id||"—")}: ${esc(a.txt)}`));
+    return `<tr data-uid="${e.uid}" class="${e.uid===S.active?"hl":""}">
+      <td><b>${esc(st.card.id||"—")}</b></td><td>${esc(st.card.plate||"—")}</td><td>${esc([st.card.make,st.card.model].filter(Boolean).join(" ")||st.veh.name)}</td>
+      <td><span class="pill ${st.card.status==="active"?"ok":st.card.status==="sold"?"":"warn"}">${esc(lbl(STATUS,st.card.status))}</span></td>
+      <td>${esc(st.card.driver_name||"—")}</td>
+      <td class="n">${isFinite(ki.driven)?fmt(ki.driven,0)+" км":"—"}</td>
+      <td class="n">${fmt(st.ops.km_month,0)}</td>
+      <td class="n">${fmt(cc.costKm)}</td>
+      <td class="n">${uah(cc.total)}</td>
+      <td>${al.length?al.slice(0,2).map(a=>`<span class="pill ${a.cls}">${esc(a.txt)}</span>`).join(" "):'<span class="pill ok">✅ ок</span>'}</td></tr>`;
+  }).join("");
+  document.getElementById("tblFleet").innerHTML = `<thead><tr><th>ID</th><th>Держномер</th><th>Марка / модель</th><th>Статус</th><th>Водій</th><th class="n">Пройдено з початку</th><th class="n">км/міс у розрах.</th><th class="n">грн/км</th><th class="n">Витрати/міс</th><th>Строки</th></tr></thead><tbody>${rows}</tbody>
+    <tfoot><tr class="tot"><td colspan="6">Разом (без проданих)</td><td class="n">${fmt(totKm,0)}</td><td class="n">${fmt(totKm>0?tot/totKm:NaN)}</td><td class="n">${uah(tot)}</td><td></td></tr></tfoot>`;
+  document.getElementById("fleetBluf").innerHTML = `<b>Парк:</b> ${S.fleet.length} авто, у роботі ${nAct}. Витрати разом <b>${uah(tot)}/міс</b>, середня собівартість <b>${fmt(totKm>0?tot/totKm:NaN)} грн/км</b>. ${allAlerts.length?`⚠️ Потребують уваги: ${allAlerts.slice(0,4).join("; ")}${allAlerts.length>4?"…":""}.`:"✅ Прострочених строків і близького ТО немає."}`;
+  // картка
+  document.getElementById("cardTitle").textContent = `🪪 Картка авто: ${vehLabel(S)}`;
+  const al = alertsFor(S);
+  document.getElementById("cardAlerts").innerHTML = al.length ? `<div class="note small">${al.map(a=>esc(a.txt)).join("<br>")}</div>` : "";
+  const ki = kmInfo(S), cd = S.card;
+  const worst = DOCS.filter(([k])=>!(k==="card.lease_end"&&cd.own==="own")).map(([k,l])=>({l,st:docStatus(get(S,k))})).filter(x=>x.st.cls).sort((a,b)=>a.st.n-b.st.n)[0];
+  const sums = {
+    cId: `${cd.id||"—"} · ${cd.plate||"без номера"}`,
+    cBody: `${lbl(BODY,cd.body)} · ${fmt(S.veh.payload_t,1)} т${cd.volume_m3>0?` · ${fmt(cd.volume_m3,1)} м³`:""}`,
+    cEng: `${lbl(FUEL,cd.fuel)}${cd.engine_l>0?` · ${fmt(cd.engine_l,1)} л`:""}${cd.euro?` · ${cd.euro}`:""}`,
+    cOwn: `${lbl(OWN,cd.own)}${cd.buy_date?` з ${fmtDate(cd.buy_date)}`:""}`,
+    cKm: isFinite(ki.driven) ? `+${fmt(ki.driven,0)} км з ${fmtDate(cd.start_date)}` : `старт: ${fmt(cd.start_km,0)} км`,
+    cDocs: worst ? `${worst.l}: ${worst.st.txt}` : "строки не заповнені",
+    cTires: [cd.tires_size, lbl(SEASON,cd.tires_season)].filter(Boolean).join(" · "),
+    cAssign: `${lbl(STATUS,cd.status)}${cd.driver_name?` · ${cd.driver_name}`:""}`,
+    cNotes: cd.equipment || ""
+  };
+  document.querySelectorAll("[data-cardsum]").forEach(el=>el.textContent = sums[el.dataset.cardsum]||"");
+  const ko = document.querySelector('[data-out="km"]');
+  if(ko) ko.innerHTML = `<table><tbody>
+    <tr><td>Пройдено з початку ведення борду</td><td class="n"><b>${isFinite(ki.driven)?fmt(ki.driven,0)+" км":"—"}</b></td></tr>
+    <tr><td>Період</td><td class="n">${isFinite(ki.days)?fmt(ki.days,0)+" дн. ("+fmt(ki.months,1)+" міс.)":"—"}</td></tr>
+    <tr class="hl"><td>Фактичний середній пробіг</td><td class="n">${isFinite(ki.avg)?fmt(ki.avg,0)+" км/міс":"замало даних (потрібно ≥ 2 тижні)"}</td></tr>
+    <tr><td>У розрахунку собівартості</td><td class="n">${fmt(S.ops.km_month,0)} км/міс</td></tr>
+    <tr><td>До наступного ТО</td><td class="n">${isFinite(ki.toService)?(ki.toService<0?"❌ прострочено на "+fmt(-ki.toService,0)+" км":fmt(ki.toService,0)+" км"):"—"}</td></tr></tbody></table>
+    ${isFinite(ki.avg)?`<button type="button" data-act="usekm" style="margin-top:6px">↪ Підставити ${fmt(Math.round(ki.avg),0)} км/міс у розрахунок</button>`:""}
+    <p class="small muted">Оновлюйте поточний пробіг і дату (наприклад, щотижня з GPS або одометра), і борд порахує фактичний середній пробіг.</p>`;
+  const dO = document.querySelector('[data-out="docs"]');
+  if(dO) dO.innerHTML = `<table><tbody>${DOCS.filter(([k])=>!(k==="card.lease_end"&&cd.own==="own")).map(([k,l])=>{ const st=docStatus(get(S,k)); return `<tr><td>${l}</td><td class="n"><span class="pill ${st.cls}">${st.txt}</span></td></tr>`; }).join("")}</tbody></table><p class="small muted">Попередження вмикається за 30 днів до кінця строку.</p>`;
+  const eo = document.querySelector('[data-out="eng"]');
+  if(eo) eo.innerHTML = cd.norm_l100>0 ? `<p class="small">Фактична витрата ${fmt(S.veh.cons,1)} л/100 км ${S.veh.cons>cd.norm_l100*1.05?`<b style="color:var(--bad)">вища за норму на ${pct(S.veh.cons/cd.norm_l100-1)}</b>`:`<span style="color:var(--good)">у межах норми (+5%)</span>`}.</p>` : "";
+}
 function render(){
   const c = calc(S), t = calcTrip(S,c), r = calcRoute(S,c);
+  renderFleet(c);
   const vatK = S.ops.vat_payer ? 1+VAT : 1, m = S.ops.margin_pct/100;
   renderBlocks(c);
 
@@ -1309,6 +1561,7 @@ function renderChecks(){
 /* ---------- події ---------- */
 function onInput(e){
   const el = e.target;
+  if(e.type==="change" && el.tagName==="INPUT" && el.type!=="checkbox" && el.type!=="file") return; // вже оброблено подією input
   if(el.dataset.ck){ S.checks[el.dataset.ck] = el.checked; save(); return; }
   const k = el.dataset.k; if(!k) return;
   let v;
@@ -1340,10 +1593,19 @@ document.getElementById("tabs").addEventListener("click", e=>{ const b=e.target.
 document.addEventListener("click", e=>{ const a=e.target.closest("a[data-goto]"); if(a){ e.preventDefault(); setTab(a.dataset.goto); const h=a.getAttribute("href"); const el=h&&document.querySelector(h); if(el) el.scrollIntoView({behavior:"smooth",block:"center"}); }});
 
 const sel = document.getElementById("preset");
-sel.innerHTML = Object.entries(PRESETS).map(([k,p])=>`<option value="${k}">${esc(p.title)}</option>`).join("");
-sel.addEventListener("change", e=>{ e.stopPropagation(); const keep = S.checks, op = S.open; S = defaults(sel.value); S.checks = keep; S.open = op; save(); renderFields(); renderChecks(); render(); });
+sel.addEventListener("change", e=>{ e.stopPropagation(); loadVehicle(sel.value); sel.blur(); });
+document.addEventListener("click", e=>{
+  const row = e.target.closest("#tblFleet tr[data-uid]");
+  if(row && row.dataset.uid!==S.active){ loadVehicle(row.dataset.uid); return; }
+  const b = e.target.closest("button[data-act]"); if(!b) return;
+  const act = b.dataset.act;
+  if(act==="add") addVehicle(b.dataset.p);
+  else if(act==="dup") dupVehicle();
+  else if(act==="del") delVehicle();
+  else if(act==="usekm"){ const ki = kmInfo(S); if(isFinite(ki.avg)){ S.ops.km_month = Math.round(ki.avg); save(); renderFields(); render(); } }
+});
 
-document.getElementById("bReset").addEventListener("click", ()=>{ if(confirmSafe("Повернути всі значення пресету?")){ const keep=S.checks, op=S.open; S = defaults(S.preset); S.checks=keep; S.open=op; save(); renderFields(); render(); }});
+document.getElementById("bReset").addEventListener("click", ()=>{ if(confirmSafe(`Повернути витрати авто ${S.card.id||""} до шаблону «${PRESETS[S.preset].title}»? Картка авто збережеться.`)){ const card = clone(S.card); Object.assign(S, vehDefaults(S.preset)); S.card = card; save(); renderFields(); render(); }});
 function confirmSafe(msg){ try{ return window.confirm(msg); }catch(e){ return true; } }
 document.getElementById("bPrint").addEventListener("click", ()=>{ try{ window.print(); }catch(e){} });
 document.getElementById("bExport").addEventListener("click", ()=>{
@@ -1356,14 +1618,14 @@ document.getElementById("fImport").addEventListener("change", e=>{
   e.stopPropagation();
   const f = e.target.files[0]; if(!f) return;
   const rd = new FileReader();
-  rd.onload = ()=>{ try{ const s = migrateV1(JSON.parse(rd.result)); if(!PRESETS[s.preset]) throw new Error("preset"); S = merge(defaults(s.preset), s); sel.value=S.preset; save(); renderFields(); renderChecks(); render(); }catch(err){ alertSafe("Не вдалося прочитати файл налаштувань."); } };
+  rd.onload = ()=>{ try{ const s = JSON.parse(rd.result); if(!PRESETS[s.preset]) throw new Error("preset"); S = normalize(s); save(); renderFields(); renderChecks(); render(); }catch(err){ alertSafe("Не вдалося прочитати файл налаштувань."); } };
   rd.readAsText(f); e.target.value="";
 });
 function alertSafe(m){ try{ window.alert(m); }catch(e){} }
 document.getElementById("bCopy").addEventListener("click", ()=>{
   const {c,t,r} = window.__last; const m=S.ops.margin_pct/100, vk=S.ops.vat_payer?1+VAT:1;
   const txt = [
-    `Собівартість доставки — ${S.veh.name} (${new Date().toLocaleDateString("uk-UA")})`,
+    `Собівартість доставки — ${vehLabel(S)} (${new Date().toLocaleDateString("uk-UA")})`,
     `• Повна собівартість: ${fmt(c.costKm)} грн/км; з вантажем: ${fmt(c.costLoadedKm)} грн/км; 1 год: ${fmt(c.costHour)} грн`,
     `• Ставки: Cz ${fmt(c.Cz)} грн/км + Cp ${fmt(c.Cp)} грн/год`,
     `• Ціна 1 км з маржею ${fmt(S.ops.margin_pct,0)}%: ${fmt(c.costLoadedKm*(1+m))} грн${S.ops.vat_payer?` (з ПДВ ${fmt(c.costLoadedKm*(1+m)*vk)})`:""}`,
@@ -1381,9 +1643,8 @@ function fallbackCopy(txt,done){ const ta=document.createElement("textarea"); ta
 
 /* ---------- старт ---------- */
 S = load();
-sel.value = S.preset;
 renderFields(); renderChecks(); render();
-const TABS = {overview:1,inputs:1,trip:1,route:1,quote:1,sens:1,soft:1,method:1};
+const TABS = {overview:1,fleet:1,inputs:1,trip:1,route:1,quote:1,sens:1,soft:1,method:1};
 const h0 = (location.hash||"#overview").slice(1);
 setTab(h0 in TABS ? h0 : "overview");
 
