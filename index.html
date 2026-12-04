@@ -308,8 +308,8 @@ dialog#askDlg::backdrop{background:rgba(15,20,30,.45)}
     <div class="bluf" id="tireBluf"></div>
     <div class="grid3" id="fieldsTyres"></div>
     <div class="card" id="tyreStockWrap">
-      <div class="blk-h"><h2>📦 Склад шин парку</h2><div class="blk-btns"><button type="button" data-act="tbuy">➕ Купівля шин</button></div></div>
-      <p class="small muted" style="margin:4px 0 8px">Кожен рядок — партія однакових шин. До авто шини не прив'язуються: витрати на них діляться порівну між активними авто. Зношені позначайте «Утилізовано»; «✂️» відділяє частину партії, якщо списуєте не всі шини.</p>
+      <div class="blk-h"><h2>📦 Склад шин парку</h2><div class="blk-btns"><button type="button" data-act="tbuy">➕ Прихід партії</button></div></div>
+      <p class="small muted" style="margin:4px 0 8px">Прихід — партією: марка, модель, типорозмір, кількість і ціна. Списання — поштучно: вкажіть кількість і натисніть «🗑️ Списати» (дата ставиться сьогоднішня, її можна скасувати ✖). До авто шини не прив'язуються: витрати на покупки діляться порівну між активними авто.</p>
       <div class="tw"><div id="tyreStock"></div></div>
     </div>
     <div class="card" id="tyreByCarWrap">
@@ -1400,7 +1400,7 @@ function tyrePool(s){
   const me = ((s.card||{}).status||"active")==="active";
   return {annual, bought12, plan:+T.plan_year||0, n:act, perCar: me ? annual/12/act : 0};
 }
-const tyresOn = (uid) => ((S.tyres||{}).items||[]).filter(it=>it.loc===uid && it.status!=="scrap");
+const tyresOn = () => [];
 function tireSwap(d, toSet, date){
   const ti = tireInfo(d), L = d.card.tires_log = d.card.tires_log||[], odo = +d.card.cur_km || "";
   if(ti.mounted===toSet) return false;
@@ -3049,8 +3049,12 @@ document.addEventListener("click", e=>{
     if(!ids.length){ toast("Позначте авто в таблиці."); return; } syncActive();
     ids.forEach(uid=>{ const d = uid===S.active ? S : (S.fleet.find(e=>e.uid===uid)||{}).data; if(!d) return; d.card.tsvc = d.card.tsvc||[]; d.card.tsvc.push({d:date, type, cost, note:"групова перевзувка"}); });
     if(ids.includes(S.active)) syncActive(); save(); renderFields(); render(); toast(`Записано перевзувку на ${type==="swap_w"?"зимові":"літні"}: ${ids.length} авто${cost?` по ${uah(cost)}`:""}.`); }
-  else if(act==="tbuy"){ S.tyres.items = S.tyres.items||[]; const last = S.tyres.items[S.tyres.items.length-1] || {}; S.tyres.items.push({size:last.size||S.card.tires_size||"", season: winterMonths(S.veh).includes(+thisMonth().slice(5,7)) ? "winter" : "summer", brand:"", qty:4, price:0, date:todayISO(), loc:"stock", status:"ok", note:""}); save(); renderFields(); render(); }
+  else if(act==="tbuy"){ S.tyres.items = S.tyres.items||[]; const last = S.tyres.items[S.tyres.items.length-1] || {}; S.tyres.items.push({size:last.size||S.card.tires_size||"", season: winterMonths(S.veh).includes(+thisMonth().slice(5,7)) ? "winter" : "summer", brand:last.brand||"", model:last.model||"", qty:4, price:0, date:todayISO(), status:"ok", offs:[], note:""}); save(); renderFields(); render(); }
   else if(act==="tdel"){ askConfirm("Видалити цей рядок складу шин? Якщо шини зношені — краще вибрати «Утилізовано», щоб покупка лишилась у витратах.").then(ok=>{ if(ok){ S.tyres.items.splice(+b.dataset.i,1); save(); renderFields(); render(); } }); }
+  else if(act==="toff"){ const i = +b.dataset.i, it = tyreFix(S.tyres.items[i]), inp = document.querySelector(`[data-toffn="${i}"]`), n = Math.round(num(inp?inp.value:"1")), rest = tyreRest(it);
+    if(!(n>0)){ toast("Вкажіть кількість шин для списання."); return; } if(n>rest){ toast(`У партії залишилось лише ${rest} шт.`); return; }
+    it.offs.push({d: todayISO(), n, note:""}); save(); renderFields(); render(); toast(`Списано ${n} шт.: ${tyreModel(it)} ${it.size||""}. Залишок ${rest-n} шт.`); }
+  else if(act==="toffdel"){ const it = S.tyres.items[+b.dataset.i]; askConfirm("Скасувати це списання?").then(ok=>{ if(ok){ it.offs.splice(+b.dataset.j,1); save(); renderFields(); render(); } }); }
   else if(act==="tsplit"){ const i = +b.dataset.i, it = S.tyres.items[i], q = +it.qty||0; if(q<2){ toast("У рядку одна шина — ділити нічого."); return; }
     askChoice(`Скільки шин відділити в окремий рядок? Зараз у рядку ${q} шт.`, [{v:"", l:"Скасувати"}, ...Array.from({length:Math.min(q-1,6)},(_,k)=>({v:String(k+1), l:`${k+1} шт.`}))]).then(v=>{ const n = +v; if(!n) return; it.qty = q - n; S.tyres.items.splice(i+1, 0, Object.assign(clone(it), {qty:n, note:(it.note?it.note+"; ":"")+"відділено"})); save(); renderFields(); render(); }); }
   else if(act==="tireswap"){ const ti = tireInfo(S), to = ti.mounted==="winter" ? "summer" : ti.mounted==="summer" ? "winter" : ti.curSeason; tireSwap(S, to, todayISO()); save(); renderFields(); render(); toast(`Записано переобування на ${to==="winter"?"зимові":"літні"}.`); }
@@ -3163,35 +3167,38 @@ function fallbackCopy(txt,done){ const ta=document.createElement("textarea"); ta
 /* ---------- старт ---------- */
 /* ---------- склад шин ---------- */
 const TY_SEASON = [["summer","☀️ Літні"],["winter","❄️ Зимові"],["all","Всесезонні"]];
+/* партія шин: прихід партією (марка + модель + типорозмір), списання поштучно */
+function tyreFix(it){ if(!Array.isArray(it.offs)) it.offs = []; if(it.status==="scrap" && !it.offs.length){ it.offs.push({d: it.scrap_date||todayISO(), n: +it.qty||0, note:""}); } it.status = "ok"; it.scrap_date = ""; delete it.loc; return it; }
+const tyreOff = it => (it.offs||[]).reduce((a,x)=>a+(+x.n||0),0);
+const tyreRest = it => Math.max(0,(+it.qty||0) - tyreOff(it));
+const tyreModel = it => [it.brand, it.model].filter(Boolean).join(" ") || "без марки";
 function tyreStockHTML(){
-  const T = S.tyres || {items:[]}, I = T.items || [];
-  const order = I.map((it,i)=>i).sort((a,b)=>{ const r = x => I[x].status==="scrap" ? 1 : 0; return r(a)-r(b) || (I[b].date||"").localeCompare(I[a].date||""); });
-  if(!I.length) return `<p class="muted small">Склад порожній. Додайте першу партію кнопкою «➕ Купівля шин».</p>`;
-  const inp = (k,v,st="") => `<input type="text" data-type="text" data-k="${k}" value="${esc(v||"")}" style="${st}">`;
-  return `<table class="drvtbl"><thead><tr><th>Розмір</th><th>Сезон</th><th>Бренд / модель</th><th class="n">К-сть</th><th class="n">Ціна за шт.</th><th class="n">Сума</th><th>Куплено</th><th>Стан</th><th>Примітка</th><th></th></tr></thead><tbody>${order.map(i=>{ const it = I[i], P = `tyres.items.${i}.`, where = it.status==="scrap" ? "scrap" : (it.loc||"stock");
-    return `<tr class="${it.status==="scrap"?"off":""}">
-      <td style="min-width:110px">${inp(P+"size", it.size)}</td>
+  const T = S.tyres || {items:[]}, I = (T.items || []).map(tyreFix);
+  if(!I.length) return `<p class="muted small">Склад порожній. Додайте першу партію кнопкою «➕ Прихід партії».</p>`;
+  const order = I.map((it,i)=>i).sort((a,b)=>((tyreRest(I[a])>0?0:1)-(tyreRest(I[b])>0?0:1)) || (I[b].date||"").localeCompare(I[a].date||""));
+  const inp = (k,v,w) => `<td style="min-width:${w}px"><input type="text" data-type="text" data-k="${k}" value="${esc(v||"")}"></td>`;
+  // залишок по моделях
+  const G = {}; I.forEach(it=>{ const k = `${tyreModel(it)}|${it.size||"—"}|${it.season}`; const g = G[k] = G[k] || {m:tyreModel(it), size:it.size||"—", season:it.season, in:0, off:0, sum:0}; g.in += +it.qty||0; g.off += tyreOff(it); g.sum += tyreRest(it)*(+it.price||0); });
+  const sumT = `<p class="small" style="margin:0 0 4px"><b>Залишок по моделях</b></p><table class="drvtbl" style="margin-bottom:10px"><thead><tr><th>Марка і модель</th><th>Типорозмір</th><th>Сезон</th><th class="n">Прийшло</th><th class="n">Списано</th><th class="n">В обігу, шт.</th><th class="n">Вартість залишку</th></tr></thead><tbody>${Object.values(G).sort((a,b)=>(b.in-b.off)-(a.in-a.off)).map(g=>`<tr class="${g.in-g.off>0?"":"off"}"><td><b>${esc(g.m)}</b></td><td>${esc(g.size)}</td><td>${esc(lbl(TY_SEASON,g.season))}</td><td class="n">${fmt(g.in,0)}</td><td class="n">${fmt(g.off,0)}</td><td class="n"><b>${fmt(g.in-g.off,0)}</b></td><td class="n">${uah(g.sum)}</td></tr>`).join("")}</tbody></table>`;
+  return sumT + `<p class="small" style="margin:0 0 4px"><b>Партії (прихід)</b></p><table class="drvtbl"><thead><tr><th>Марка</th><th>Модель</th><th>Типорозмір</th><th>Сезон</th><th class="n">Прихід, шт.</th><th class="n">Ціна за шт.</th><th class="n">Сума</th><th>Дата приходу</th><th class="n">Залишок</th><th>Списання (поштучно)</th><th>Примітка</th><th></th></tr></thead><tbody>${order.map(i=>{ const it = I[i], P = `tyres.items.${i}.`, rest = tyreRest(it);
+    const offs = it.offs.map((x,j)=>`<span class="pill" style="white-space:nowrap">${esc(fmtDate(x.d))}: −${fmt(+x.n,0)} шт.${x.note?" · "+esc(x.note):""} <button type="button" data-act="toffdel" data-i="${i}" data-j="${j}" title="Скасувати списання" style="padding:0 4px">✖</button></span>`).join(" ");
+    return `<tr class="${rest>0?"":"off"}">
+      ${inp(P+"brand", it.brand, 90)}${inp(P+"model", it.model, 100)}${inp(P+"size", it.size, 110)}
       <td style="min-width:110px"><select data-k="${P}season">${TY_SEASON.map(([v,l])=>`<option value="${v}" ${it.season===v?"selected":""}>${l}</option>`).join("")}</select></td>
-      <td style="min-width:120px">${inp(P+"brand", it.brand)}</td>
       <td style="min-width:56px"><input type="text" inputmode="numeric" data-k="${P}qty" value="${esc(String(it.qty||""))}" style="text-align:right"></td>
       <td style="min-width:80px"><input type="text" inputmode="decimal" data-k="${P}price" value="${+it.price>0?esc(String(it.price).replace(".",",")):""}" style="text-align:right"></td>
       <td class="n" style="white-space:nowrap">${uah((+it.qty||0)*(+it.price||0))}</td>
       <td><input type="date" data-type="text" data-k="${P}date" value="${esc(it.date||"")}"></td>
-      <td style="min-width:130px"><select data-tloc="${i}"><option value="stock" ${it.status!=="scrap"?"selected":""}>📦 В обігу</option><option value="scrap" ${it.status==="scrap"?"selected":""}>🗑️ Утилізовано${it.scrap_date?" "+esc(fmtDate(it.scrap_date)):""}</option></select></td>
-      <td style="min-width:110px">${inp(P+"note", it.note)}</td>
-      <td style="white-space:nowrap"><button type="button" data-act="tsplit" data-i="${i}" title="Відділити частину шин">✂️</button><button type="button" data-act="tdel" data-i="${i}" title="Видалити рядок">🗑️</button></td></tr>`; }).join("")}</tbody></table>`;
+      <td class="n"><b>${fmt(rest,0)}</b> шт.</td>
+      <td style="min-width:200px">${rest>0?`<span style="white-space:nowrap"><input type="text" inputmode="numeric" data-toffn="${i}" value="1" style="width:44px;text-align:right" aria-label="Скільки шин списати"> шт. <button type="button" data-act="toff" data-i="${i}">🗑️ Списати</button></span>`:'<span class="muted small">усе списано</span>'}${offs?`<div style="margin-top:4px">${offs}</div>`:""}</td>
+      ${inp(P+"note", it.note, 110)}
+      <td><button type="button" data-act="tdel" data-i="${i}" title="Видалити партію">🗑️</button></td></tr>`; }).join("")}</tbody></table>`;
 }
 document.getElementById("brMonth").addEventListener("change", ()=>renderBranches());
 document.getElementById("brList").addEventListener("change", e=>{ const L = e.target.value.split(/[,;]+/).map(x=>x.trim()).filter(Boolean); S.cfg.branches = L.length ? [...new Set(L)] : BRANCHES0.slice(); save(); renderFields(); render(); });
 document.getElementById("tblBrCars").addEventListener("click", e=>{ const all = e.target.closest("#bAll"); if(all){ document.querySelectorAll('#tblBrCars input[data-bsel]').forEach(x=>x.checked = all.checked); return; }
   const a = e.target.closest("[data-bopen]"); if(!a) return; e.preventDefault(); e.stopPropagation(); if(a.dataset.bopen!==S.active) loadVehicle(a.dataset.bopen); S.open.cAssign = true; setTab("card"); try{ const el = document.querySelector('#cardWrap details[data-open-id="cAssign"]'); if(el){ el.open = true; el.scrollIntoView({block:"start"}); } }catch(_){} });
-document.getElementById("tyreStock").addEventListener("change", e=>{
-  const el = e.target; if(el.dataset.tloc===undefined) return; e.stopPropagation();
-  const it = S.tyres.items[+el.dataset.tloc], v = el.value;
-  if(v==="scrap"){ it.status = "scrap"; it.scrap_date = todayISO(); }
-  else { it.status = "ok"; it.scrap_date = ""; }
-  save(); renderFields(); render();
-});
+
 
 /* ---------- шини парку ---------- */
 function renderTires(){
@@ -3200,7 +3207,7 @@ function renderTires(){
   ["tyreCarModeWrap","tyreForecastWrap"].forEach(id=>document.getElementById(id).style.display = pool ? "none" : "");
   const po = document.querySelector('[data-out="tyrepool"]');
   if(pool){
-    const P = tyrePool(S), I = S.tyres.items||[], cnt = w => I.filter(it=>it.status!=="scrap" && (w==="stock" ? (it.loc||"stock")==="stock" : (it.loc||"stock")!=="stock")).reduce((a,it)=>a+(+it.qty||0),0);
+    const P = tyrePool(S), I = S.tyres.items||[], cnt = () => I.reduce((a,it)=>a+tyreRest(tyreFix(it)),0);
     if(po) po.innerHTML = `<p class="small">На кожне активне авто: <b>${uah(P.perCar)}/міс</b> (${uah(P.annual)} на рік ÷ 12 ÷ ${P.n} авто). Покупки за 12 міс.: ${uah(P.bought12)}.</p>`;
     const di2 = document.getElementById("tsDate"); if(di2 && !di2.value) di2.value = todayISO();
     let badN = 0, svc = 0;
@@ -3209,7 +3216,7 @@ function renderTires(){
         <td>${ts.on ? (ts.on==="winter"?"❄️ зимові":"☀️ літні") : '<span class="muted">невідомо</span>'} ${ts.bad?'<span class="pill bad">не за сезоном</span>':""}</td>
         <td>${ts.last?esc(fmtDate(ts.last.d)):"—"}</td><td class="n">${ts.sum12?uah(ts.sum12):"—"}</td><td class="n">${uah(tyrePool(d).perCar)}</td></tr>`; }).join("");
     document.getElementById("tblTyreCars").innerHTML = `<thead><tr><th><input type="checkbox" id="tAll2" aria-label="Вибрати всі"></th><th>Авто</th><th>Зараз на</th><th>Остання перевзувка</th><th class="n">Шиномонтаж за 12 міс.</th><th class="n">Частка складу шин / міс</th></tr></thead><tbody>${rows}</tbody><tfoot><tr class="tot"><td colspan="4">Разом</td><td class="n">${uah(svc)}</td><td class="n">${uah(P.annual/12)}</td></tr></tfoot>`;
-    document.getElementById("tireBluf").innerHTML = `<b>Шини:</b> в обігу ${fmt(cnt("stock")+cnt("car"),0)} шт. Витрати на шини ${uah(P.annual)}/рік ${P.plan?"за планом":"за покупками 12 міс."} → <b>${uah(P.perCar)}/міс на авто</b>. Шиномонтаж за 12 міс.: ${uah(svc)}.${badN?` ⚠️ <b>${badN} авто на шинах не за сезоном.</b>`:""}`;
+    document.getElementById("tireBluf").innerHTML = `<b>Шини:</b> в обігу ${fmt(cnt(),0)} шт. Витрати на шини ${uah(P.annual)}/рік ${P.plan?"за планом":"за покупками 12 міс."} → <b>${uah(P.perCar)}/міс на авто</b>. Шиномонтаж за 12 міс.: ${uah(svc)}.${badN?` ⚠️ <b>${badN} авто на шинах не за сезоном.</b>`:""}`;
     return;
   }
   if(po) po.innerHTML = `<p class="small">Кожне авто рахує шини окремо: ціна і ресурс комплектів задаються в картці авто → 🛞 Шини.</p>`;
