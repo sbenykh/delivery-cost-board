@@ -185,10 +185,19 @@ table tr.grp td{background:var(--bg);font-weight:700}
   .bar{grid-template-columns:96px minmax(0,1fr) 84px;font-size:12px}
   .ladder{grid-template-columns:1fr 1fr}.step .v{font-size:16px}
 }
-@media print{nav.tabs,.btns,header .btns{display:none}section.tab{display:block!important;page-break-inside:avoid}body{background:#fff}.card{box-shadow:none}}
+.sharebar{position:sticky;top:0;z-index:30;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px max(16px,3vw);background:var(--accent-soft);border-bottom:1px solid var(--line);font-size:13px}
+.sharebar.dirty{background:var(--warn-soft)}
+.sharebar button{font-size:13px}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;max-width:min(560px,92vw);background:var(--ink);color:var(--card);padding:10px 14px;border-radius:10px;font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+dialog#askDlg{border:1px solid var(--line);border-radius:14px;padding:0;width:min(480px,92vw);background:var(--card);color:var(--ink)}
+dialog#askDlg::backdrop{background:rgba(15,20,30,.45)}
+#askDlg .ab{padding:16px 18px;white-space:pre-line;font-size:14px}
+#askDlg .af{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;padding:0 18px 16px}
+@media print{nav.tabs,.btns,header .btns,.sharebar{display:none}section.tab{display:block!important;page-break-inside:avoid}body{background:#fff}.card{box-shadow:none}}
 </style>
 </head>
 <body>
+<div id="shareBar" class="sharebar" hidden></div>
 <header>
   <div class="hwrap">
     <div>
@@ -653,11 +662,21 @@ table tr.grp td{background:var(--bg);font-weight:700}
 </main>
 <dialog id="dayDlg" aria-labelledby="dlgTitle"><div id="dlgBody"></div></dialog>
 <dialog id="impDlg" aria-labelledby="impTitle"><div id="impBody"></div></dialog>
+<dialog id="askDlg"><div id="askBody"></div></dialog>
+<script type="application/json" id="boardData">null</script>
 
 <script>
 "use strict";
 const MZP = 8647, ESV_MIN = 1902.34, PDFO = 0.18, VZ = 0.05, NET_K = 1 - PDFO - VZ, VAT = 0.20;
 const LS_KEY = "deliveryCostBoard.v3", LS_V2 = "deliveryCostBoard.v2", LS_OLD = "deliveryCostBoard.v1";
+/* Спільний режим: якщо в сторінку вбудовано дані (опублікований борд на claude.ai), усі бачать ці дані,
+   зміни зберігаються як чернетка в браузері, доки людина з правом редагування не натисне «Зберегти для всіх». */
+const SEED = (()=>{ try{ return JSON.parse((document.getElementById("boardData")||{}).textContent || "null"); }catch(e){ return null; } })();
+const SHARED = !!(SEED && SEED.state);
+const LS_DRAFT = "deliveryCostBoard.shared.draft";
+const SHARED_KEYS = ["fleet","drivers","sheet","grid","cfg","renew","trip","clause","defer","be","checks"];
+const stateKey = s => JSON.stringify(SHARED_KEYS.map(k=>s[k]));
+let BASEKEY = "";
 const PER_VEH = ["preset","card","veh","ins","fx","rep","driver","ops","route","log"];
 const LOG0 = {sel:"", months:{}};
 const MONTH0 = {odo_start:"",odo_end:"",fuel_l:"",fuel_uah:"",rep_uah:"",tires_uah:"",ins_uah:"",fx_uah:"",perdiem_uah:"",other_uah:"",hours:"",points:"",parcels:"",driver_net:"",note:""};
@@ -1131,6 +1150,12 @@ function ensureFleet(s){
   return s;
 }
 function load(){
+  if(SHARED){
+    let base = null;
+    try{ base = normalize(clone(SEED.state)); BASEKEY = stateKey(base); }catch(e){}
+    try{ const d = JSON.parse(localStorage.getItem(LS_DRAFT)||"null"); if(d && d.rev===SEED.rev && d.state && PRESETS[d.state.preset]) return normalize(d.state); }catch(e){}
+    if(base) return base;
+  }
   try{
     let s = null, raw = localStorage.getItem(LS_KEY);
     if(raw) s = JSON.parse(raw);
@@ -1167,9 +1192,9 @@ function dupVehicle(){
   d.log = clone(LOG0);
   const uid = newUid(); S.fleet.push({uid, data:d}); loadVehicle(uid);
 }
-function delVehicle(){
+async function delVehicle(){
   if(S.fleet.length<2){ alertSafe("У парку має лишитися хоча б одне авто."); return; }
-  if(!confirmSafe(`Видалити ${S.card.id||"авто"} ${S.card.plate||""} з парку? Дані цього авто буде втрачено.`)) return;
+  if(!(await askConfirm(`Видалити ${S.card.id||"авто"} ${S.card.plate||""} з парку? Дані цього авто буде втрачено.`))) return;
   const gone = S.active; Object.values(S.sheet||{}).forEach(mo=>{ delete mo[gone]; });
   S.fleet = S.fleet.filter(e=>e.uid!==S.active); S.active = S.fleet[0].uid;
   Object.assign(S, clone(S.fleet[0].data)); save(); renderFields(); render();
@@ -1181,7 +1206,11 @@ function merge(base, s){
   }
   return base;
 }
-function save(){ syncActive(); try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); }catch(e){} }
+function save(){
+  syncActive();
+  if(SHARED){ try{ localStorage.setItem(LS_DRAFT, JSON.stringify({rev:SEED.rev, state:S})); }catch(e){} renderShareBar(); return; }
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); }catch(e){}
+}
 const get = (o,p)=>p.split(".").reduce((a,k)=>a==null?a:a[k],o);
 function set(o,p,v){ const ks=p.split("."); let a=o; for(let i=0;i<ks.length-1;i++){ a=a[ks[i]]; } a[ks[ks.length-1]]=v; }
 const num = v => { const n = parseFloat(String(v).replace(/\s/g,"").replace(",", ".")); return isFinite(n)?n:0; };
@@ -2668,20 +2697,36 @@ document.addEventListener("click", e=>{
   else if(act==="addmonth-card"){ const k = (document.getElementById("cardNewMonth").value||thisMonth()); if(!S.log.months[k]) S.log.months[k] = clone(MONTH0); S.log.sel = k; save(); renderFields(); render(); }
   else if(act==="impdrv") document.getElementById("fDrvXlsx").click();
   else if(act==="adddrv"){ const id = "d"+newUid(); S.drivers[id] = {name:"", tab:"", role:"courier", rank:"", active:true}; save(); renderFields(); render(); const el = document.querySelector(`[data-k="drivers.${id}.name"]`); if(el) try{ el.focus(); }catch(_){} }
-  else if(act==="deldrv"){ const id = b.dataset.id; const used = Object.values(S.sheet).some(mo=>Object.values(mo).some(v=>Object.values(v).some(l=>l.some(x=>x.d===id)))); if(confirmSafe(`Видалити водія «${drvName(id)}» з довідника?${used?" Він є в табелі: записи залишаться без імені водія.":""}`)){ delete S.drivers[id]; save(); renderFields(); render(); } }
+  else if(act==="deldrv"){ const id = b.dataset.id; const used = Object.values(S.sheet).some(mo=>Object.values(mo).some(v=>Object.values(v).some(l=>l.some(x=>x.d===id)))); askConfirm(`Видалити водія «${drvName(id)}» з довідника?${used?" Він є в табелі: записи залишаться без імені водія.":""}`).then(ok=>{ if(ok){ delete S.drivers[id]; save(); renderFields(); render(); } }); }
   else if(act==="sheetprev"||act==="sheetnext"){ S.sheetSel = shiftMonth(S.sheetSel||thisMonth(), act==="sheetprev"?-1:1); save(); render(); }
   else if(act==="odofromsheet"){ const r = reconcile(S.active, S.log.sel); if(r.sk>0 && isFinite(r.fk.start)){ S.log.months[S.log.sel].odo_end = r.fk.start + r.sk; save(); renderFields(); render(); } }
   else if(act==="addmonth"){ const k = (document.getElementById("factNewMonth").value||thisMonth()); if(!S.log.months[k]) S.log.months[k] = clone(MONTH0); S.log.sel = k; save(); renderFields(); render(); }
   else if(act==="selmonth"){ S.log.sel = b.dataset.m; save(); renderFields(); render(); }
-  else if(act==="delmonth"){ if(S.log.sel && confirmSafe(`Видалити дані за ${monthName(S.log.sel)} для ${S.card.id||"авто"}?`)){ delete S.log.months[S.log.sel]; S.log.sel = Object.keys(S.log.months).sort().reverse()[0]||""; save(); renderFields(); render(); } }
+  else if(act==="delmonth"){ if(S.log.sel) askConfirm(`Видалити дані за ${monthName(S.log.sel)} для ${S.card.id||"авто"}?`).then(ok=>{ if(ok){ delete S.log.months[S.log.sel]; S.log.sel = Object.keys(S.log.months).sort().reverse()[0]||""; save(); renderFields(); render(); } }); }
   else if(act==="updodo"){ const f = factKm(S, S.log.sel); if(isFinite(f.end)){ const [y,mm] = S.log.sel.split("-").map(Number); const last = new Date(y, mm, 0); const iso = `${y}-${String(mm).padStart(2,"0")}-${String(last.getDate()).padStart(2,"0")}`; S.card.cur_km = f.end; S.card.cur_date = iso < todayISO() ? iso : todayISO(); save(); renderFields(); render(); } else alertSafe("Спершу введіть одометр на кінець місяця."); }
   else if(act==="usekm"){ const ki = kmInfo(S); if(isFinite(ki.avg)){ S.ops.km_month = Math.round(ki.avg); save(); renderFields(); render(); } }
 });
 
-document.getElementById("bReset").addEventListener("click", ()=>{ if(confirmSafe(`Повернути витрати авто ${S.card.id||""} до шаблону «${PRESETS[S.preset].title}»? Картка авто збережеться.`)){ const card = clone(S.card); Object.assign(S, vehDefaults(S.preset)); S.card = card; save(); renderFields(); render(); }});
+document.getElementById("bReset").addEventListener("click", ()=>{ askConfirm(`Повернути витрати авто ${S.card.id||""} до шаблону «${PRESETS[S.preset].title}»? Картка авто збережеться.`).then(ok=>{ if(ok){ const card = clone(S.card); Object.assign(S, vehDefaults(S.preset)); S.card = card; save(); renderFields(); render(); } }); });
 function confirmSafe(msg){ try{ return window.confirm(msg); }catch(e){ return true; } }
-document.getElementById("bPrint").addEventListener("click", ()=>{ try{ window.print(); }catch(e){} });
+// діалоги всередині сторінки (на claude.ai стандартні alert/confirm заблоковані)
+function askChoice(msg, buttons){
+  return new Promise(res=>{
+    const dl = document.getElementById("askDlg");
+    document.getElementById("askBody").innerHTML = `<div class="ab">${esc(msg)}</div><div class="af">${buttons.map((b,i)=>`<button type="button" data-ask="${i}" class="${b.primary?"primary":""}">${esc(b.l)}</button>`).join("")}</div>`;
+    const done = v => { dl.removeEventListener("click", onClick); dl.removeEventListener("cancel", onCancel); try{ dl.close(); }catch(_){ dl.removeAttribute("open"); } res(v); };
+    const onClick = e => { const b = e.target.closest("[data-ask]"); if(b){ e.stopPropagation(); done(buttons[+b.dataset.ask].v); } };
+    const onCancel = e => { e.preventDefault(); done(""); };
+    dl.addEventListener("click", onClick); dl.addEventListener("cancel", onCancel);
+    try{ dl.showModal(); }catch(_){ dl.setAttribute("open",""); }
+  });
+}
+function askConfirm(msg){ return SHARED ? askChoice(msg, [{v:"", l:"Скасувати"}, {v:"ok", l:"Так", primary:true}]).then(v=>v==="ok") : Promise.resolve(confirmSafe(msg)); }
+let TOAST_T = 0;
+function toast(m){ let t = document.getElementById("toast"); if(!t){ t = document.createElement("div"); t.id = "toast"; t.className = "toast"; t.setAttribute("role","status"); document.body.appendChild(t); } t.textContent = m; t.hidden = false; clearTimeout(TOAST_T); TOAST_T = setTimeout(()=>{ t.hidden = true; }, 6000); }
+document.getElementById("bPrint").addEventListener("click", ()=>{ if(SHARED){ toast("Друк тут недоступний: відкрийте борд у браузері або збережіть сторінку як PDF через меню браузера."); return; } try{ window.print(); }catch(e){} });
 document.getElementById("bExport").addEventListener("click", ()=>{
+  if(SHARED){ syncActive(); try{ navigator.clipboard.writeText(JSON.stringify(S)).then(()=>toast("Дані борду скопійовано (JSON). Вставте їх у файл .json, щоб зберегти копію."), ()=>toast("Не вдалося скопіювати: браузер заборонив доступ до буфера.")); }catch(e){ toast("Не вдалося скопіювати."); } return; }
   const blob = new Blob([JSON.stringify(S,null,2)],{type:"application/json"});
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
   a.download = "delivery-cost-settings.json"; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},500);
@@ -2691,19 +2736,20 @@ document.getElementById("fImport").addEventListener("change", e=>{
   e.stopPropagation();
   const f = e.target.files[0]; if(!f) return;
   const rd = new FileReader();
-  rd.onload = ()=>{
+  rd.onload = async ()=>{
     let inc;
     try{ const s = JSON.parse(rd.result); if(!PRESETS[s.preset]) throw new Error("preset"); inc = normalize(s); }catch(err){ alertSafe("Не вдалося прочитати файл налаштувань."); return; }
     if(hasOwnData()){
       const nv = inc.fleet.filter(e=>!isDemoVeh(e.data)).length, nd = Object.keys(inc.drivers||{}).length;
-      if(confirmSafe(`У борді вже є ваші дані.\n\nOK — ДОДАТИ з файлу авто (${nv}) і водіїв (${nd}), яких ще немає. Наявні авто й водії не зміняться.\nСкасувати — інші варіанти.`)){ const r = mergeState(inc); save(); renderFields(); renderChecks(); render(); alertSafe(`Додано авто: ${r.added}, водіїв: ${r.dAdded}. Пропущено, бо вже є: авто ${r.skip}, водіїв ${r.dSkip}.`); return; }
-      if(!confirmSafe("ЗАМІНИТИ всі дані борду даними з файлу? Поточні авто, журнал факту й табель буде втрачено.")) return;
+      const v = await askChoice(`У борді вже є дані.\n\n«Додати нові» — з файлу додадуться авто (${nv}) і водії (${nd}), яких ще немає. Наявні не зміняться.\n«Замінити все» — поточні авто, журнал факту й табель буде замінено даними з файлу.`, [{v:"", l:"Скасувати"}, {v:"replace", l:"Замінити все"}, {v:"merge", l:"Додати нові", primary:true}]);
+      if(v==="merge"){ const r = mergeState(inc); save(); renderFields(); renderChecks(); render(); alertSafe(`Додано авто: ${r.added}, водіїв: ${r.dAdded}. Пропущено, бо вже є: авто ${r.skip}, водіїв ${r.dSkip}.`); return; }
+      if(v!=="replace") return;
     }
     S = inc; save(); renderFields(); renderChecks(); render();
   };
   rd.readAsText(f); e.target.value="";
 });
-function alertSafe(m){ try{ window.alert(m); }catch(e){} }
+function alertSafe(m){ if(SHARED){ toast(m); return; } try{ window.alert(m); }catch(e){} }
 // незаповнене демо-авто (шаблон «Фургон», без номера, журналу й табеля)
 function isDemoVeh(d){ return d.preset==="van" && !(d.card&&d.card.plate) && !(d.card&&d.card.inv_no) && !Object.keys((d.log&&d.log.months)||{}).length; }
 function hasOwnData(){ syncActive(); return !(S.fleet.length===1 && isDemoVeh(S.fleet[0].data)) || Object.keys(S.drivers||{}).length>0; }
@@ -2747,8 +2793,52 @@ document.getElementById("bCopy").addEventListener("click", ()=>{
 function fallbackCopy(txt,done){ const ta=document.createElement("textarea"); ta.value=txt; document.body.appendChild(ta); ta.select(); try{ document.execCommand("copy"); done(); }catch(e){} ta.remove(); }
 
 /* ---------- старт ---------- */
+/* ---------- спільний борд: панель і збереження для всіх ---------- */
+const claudeUse = n => (window.claude && typeof window.claude.use==="function") ? Promise.resolve(window.claude.use(n)).catch(()=>null) : Promise.resolve(null);
+let PUBLISHING = false;
+function fmtDT(iso){ try{ const d = new Date(iso); return d.toLocaleString("uk-UA",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}); }catch(e){ return ""; } }
+function renderShareBar(){
+  if(!SHARED) return;
+  const el = document.getElementById("shareBar"); el.hidden = false;
+  const dirty = !!S && stateKey(S)!==BASEKEY;
+  el.classList.toggle("dirty", dirty);
+  el.innerHTML = PUBLISHING ? `⏳ Зберігаю для всіх…` : dirty
+    ? `<b>✏️ Є незбережені зміни</b><span>Їх бачите лише ви.</span><button type="button" class="primary" data-sh="pub">☁️ Зберегти для всіх</button><button type="button" data-sh="discard">Скасувати мої зміни</button>`
+    : `<b>🌐 Спільний борд</b><span>Збережено ${esc(fmtDT(SEED.savedAt))}. Ваші зміни побачать усі після кнопки «Зберегти для всіх» (потрібне право редагування).</span>`;
+}
+async function publishShared(){
+  if(PUBLISHING) return; PUBLISHING = true; renderShareBar();
+  let msg = "";
+  try{
+    const art = await claudeUse("artifact");
+    if(!art) throw {code:"unavailable"};
+    let src = null;
+    for(const u of [location.href.split("#")[0], "index.html", "./"]){ try{ const r = await fetch(u, {cache:"no-store"}); if(r.ok){ const t = await r.text(); if(/id="boardData"/.test(t)){ src = t; break; } } }catch(_){} }
+    if(!src) throw {code:"nosource"};
+    syncActive();
+    const json = JSON.stringify({rev: Date.now(), savedAt: new Date().toISOString(), state: S}).replace(/</g, "\\u003c");
+    const html = src.replace(/(<script type="application\/json" id="boardData">)[\s\S]*?(<\/script>)/, (m,a,b)=>a+json+b);
+    await art.publish(html);
+    try{ localStorage.removeItem(LS_DRAFT); }catch(_){}
+    msg = "✅ Збережено для всіх. Сторінка оновиться.";
+  }catch(e){
+    const c = String((e && (e.code || e.name || e.message)) || e || "");
+    msg = /not_granted|not_writer/.test(c) ? "У вас доступ лише на перегляд: зберегти для всіх може власник борду або редактор."
+      : /conflict/.test(c) ? "Хтось зберіг зміни раніше. Сторінка оновиться до їхньої версії, ваші зміни треба буде внести ще раз."
+      : c==="unavailable" ? "Зберегти для всіх можна лише в борді на claude.ai, увійшовши в акаунт з правом редагування."
+      : c==="nosource" ? "Не вдалося прочитати сторінку для збереження. Оновіть сторінку й спробуйте ще раз."
+      : "Не вдалося зберегти: " + c;
+  }
+  PUBLISHING = false; renderShareBar(); if(msg) toast(msg);
+}
+document.getElementById("shareBar").addEventListener("click", e=>{
+  const b = e.target.closest("[data-sh]"); if(!b) return;
+  if(b.dataset.sh==="pub") publishShared();
+  else if(b.dataset.sh==="discard") askConfirm("Скасувати всі ваші незбережені зміни й повернутися до спільної версії?").then(ok=>{ if(!ok) return; try{ localStorage.removeItem(LS_DRAFT); }catch(_){} S = normalize(clone(SEED.state)); renderFields(); renderChecks(); render(); renderShareBar(); });
+});
+window.addEventListener("beforeunload", e=>{ if(SHARED && S && stateKey(S)!==BASEKEY && !PUBLISHING){ e.preventDefault(); e.returnValue = ""; } });
 S = load();
-renderFields(); renderChecks(); render();
+renderFields(); renderChecks(); render(); renderShareBar();
 const TABS = {overview:1,fleet:1,renew:1,fact:1,sheet:1,inputs:1,trip:1,route:1,quote:1,sens:1,soft:1,method:1};
 const h0 = (location.hash||"#overview").slice(1);
 setTab(h0 in TABS ? h0 : "overview");
