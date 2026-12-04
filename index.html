@@ -269,7 +269,7 @@ table tr.grp td{background:var(--bg);font-weight:700}
       <p class="small muted">Дані «Вартість / Знос / Залишкова» — станом на дату звіту (з імпорту або картки авто). «Амортизація цього місяця» і «Остання» розраховані за методом і строком з картки авто. Натисніть рядок, щоб відкрити авто.</p>
     </div>
     <div class="card" id="drvWrap">
-      <div class="blk-h"><h2>👥 Довідник водіїв</h2><div class="blk-btns"><button type="button" data-act="adddrv">➕ Додати водія</button></div></div>
+      <div class="blk-h"><h2>👥 Довідник водіїв</h2><div class="blk-btns"><button type="button" data-act="adddrv">➕ Додати водія</button><button type="button" data-act="impdrv" title="Відомість зарплати: колонки «Посада», «Прізвище І.П.», «Оклад»">📥 Імпорт водіїв з Excel</button><input type="file" id="fDrvXlsx" accept=".xlsx" hidden></div></div>
       <div class="tw" style="margin-top:8px"><div id="driversFields"></div></div>
       <p class="small muted">Водії з довідника обираються в табелі. Новий водій можна додати й одразу у вікні дня табеля.</p>
     </div>
@@ -1797,15 +1797,21 @@ function reconcile(uid, k){
   return {...base, diff, tol, status: ok?"ok":"bad", txt: ok ? `збігається (Δ ${diff>0?"+":""}${fmt(diff,0)} км у межах допуску ±${fmt(tol,0)})` : `розбіжність ${diff>0?"+":""}${fmt(diff,0)} км (допуск ±${fmt(tol,0)})`};
 }
 const reconPill = r => { const ic = {ok:"✅",bad:"❌",noodo:"⚠️",nosheet:"·",nodata:"·"}[r.status]||""; const cl = {ok:"ok",bad:"bad",noodo:"warn"}[r.status]||""; return `<span class="pill ${cl}">${ic} ${esc(r.txt||"")}${r.status!=="nodata"&&r.status!=="nosheet"&&!r.final?" · попередньо":""}</span>`; };
+const DRV_ST = {work:["працює","ok"], unsure:["звільнено? уточнити","warn"], army:["ЗСУ","warn"], fired:["звільнено","bad"]};
+let LAST_DRV = null;
 function driversHTML(){
-  const ids = Object.keys(S.drivers).sort((a,b)=>(S.drivers[a].name||"").localeCompare(S.drivers[b].name||"","uk"));
-  if(!ids.length) return `<p class="muted small">Довідник порожній. Додайте водіїв кнопкою «➕ Додати водія».</p>`;
+  const ids = Object.keys(S.drivers).sort((a,b)=>{ const A=S.drivers[a], B=S.drivers[b]; return ((B.active!==false)-(A.active!==false)) || (A.branch||"").localeCompare(B.branch||"","uk") || (A.name||"").localeCompare(B.name||"","uk"); });
+  const msg = LAST_DRV ? `<div class="note small" style="margin-bottom:8px">✅ Імпорт з «${esc(LAST_DRV.file)}»: додано ${LAST_DRV.added}, оновлено ${LAST_DRV.upd}. Активних водіїв у довіднику: ${ids.filter(id=>S.drivers[id].active!==false).length} з ${ids.length}. Ранг (для грейдової оплати) і табельний № заповніть вручну — у відомості їх немає.</div>` : "";
+  if(!ids.length) return msg + `<p class="muted small">Довідник порожній. Додайте водіїв кнопкою «➕ Додати водія» або завантажте відомість кнопкою «📥 Імпорт водіїв з Excel».</p>`;
   const roles = [["courier","Водій-кур'єр"],["cat1","Водій 1 категорії"],["cat2","Водій 2 категорії"],["other","Інше"]];
-  return `<table class="drvtbl"><thead><tr><th>ПІБ</th><th>Табельний №</th><th>Посада</th><th>Ранг</th><th>Активний</th><th></th></tr></thead><tbody>${ids.map(id=>{ const d=S.drivers[id]; return `<tr>
-    <td style="min-width:170px"><input type="text" data-type="text" data-k="drivers.${id}.name" value="${esc(d.name||"")}" placeholder="Прізвище Ім'я"></td>
-    <td style="min-width:90px"><input type="text" data-type="text" data-k="drivers.${id}.tab" value="${esc(d.tab||"")}"></td>
-    <td style="min-width:140px"><select data-k="drivers.${id}.role">${roles.map(([v,l])=>`<option value="${v}" ${d.role===v?"selected":""}>${l}</option>`).join("")}</select></td>
-    <td style="min-width:80px"><select data-k="drivers.${id}.rank">${[["","—"],...RANKS.filter(r=>r[0]!=="custom")].map(([v,l])=>`<option value="${v}" ${d.rank===v?"selected":""}>${v||"—"}</option>`).join("")}</select></td>
+  return msg + `<table class="drvtbl"><thead><tr><th>ПІБ</th><th>Табельний №</th><th>Посада (з відомості)</th><th>Філія</th><th>Роль</th><th>Ранг</th><th class="n">Оклад, грн</th><th>Активний</th><th></th></tr></thead><tbody>${ids.map(id=>{ const d=S.drivers[id]; return `<tr>
+    <td style="min-width:160px"><input type="text" data-type="text" data-k="drivers.${id}.name" value="${esc(d.name||"")}" placeholder="Прізвище Ім'я">${d.st&&d.st!=="work"?`<span class="pill ${DRV_ST[d.st]?DRV_ST[d.st][1]:""}">${esc(DRV_ST[d.st]?DRV_ST[d.st][0]:d.st)}</span>`:""}</td>
+    <td style="min-width:80px"><input type="text" data-type="text" data-k="drivers.${id}.tab" value="${esc(d.tab||"")}"></td>
+    <td style="min-width:130px"><input type="text" data-type="text" data-k="drivers.${id}.pos" value="${esc(d.pos||"")}"></td>
+    <td style="min-width:90px"><input type="text" data-type="text" data-k="drivers.${id}.branch" value="${esc(d.branch||"")}"></td>
+    <td style="min-width:130px"><select data-k="drivers.${id}.role">${roles.map(([v,l])=>`<option value="${v}" ${d.role===v?"selected":""}>${l}</option>`).join("")}</select></td>
+    <td style="min-width:70px"><select data-k="drivers.${id}.rank">${[["","—"],...RANKS.filter(r=>r[0]!=="custom")].map(([v,l])=>`<option value="${v}" ${d.rank===v?"selected":""}>${v||"—"}</option>`).join("")}</select></td>
+    <td style="min-width:90px"><input type="text" inputmode="decimal" data-k="drivers.${id}.salary" value="${+d.salary>0?esc(String(d.salary).replace(".",",")):""}" style="text-align:right"></td>
     <td style="text-align:center"><input type="checkbox" data-k="drivers.${id}.active" ${d.active!==false?"checked":""}></td>
     <td><button type="button" data-act="deldrv" data-id="${id}" title="Видалити водія">🗑️</button></td></tr>`; }).join("")}</tbody></table>`;
 }
@@ -2314,6 +2320,75 @@ function parseFleetGrid(g){
   }
   return {rows, skipped};
 }
+/* ---------- імпорт водіїв з відомості зарплати ---------- */
+const drvKey = s => String(s||"").toLowerCase().replace(/[\s.]/g,"");
+function parseDriverGrid(g){
+  const at = (r,c) => g.cells.get(r+","+c);
+  let hr = 0, cPos = -1, cName = -1, cSal = -1, cDays = -1;
+  for(let r=1; r<=Math.min(g.maxR,30) && !hr; r++) for(let c=0; c<40; c++){ const v = at(r,c); if(typeof v==="string" && /^посада$/i.test(v.trim())){ hr = r; cPos = c; break; } }
+  if(!hr) return {error:"не знайдено колонку «Посада»."};
+  for(let c=0; c<60; c++){ const v = String(at(hr,c)||"").toLowerCase(); if(cName<0 && /прізвище|піб/.test(v)) cName = c; else if(cSal<0 && /^оклад/.test(v)) cSal = c; else if(cDays<0 && /відпрацьовано/.test(v)) cDays = c; }
+  if(cName<0) return {error:"не знайдено колонку «Прізвище І.П.»."};
+  const title = [at(1,0), at(1,1)].filter(x=>typeof x==="string").join(" ");
+  const rows = [], seen = new Set(); let branch = "";
+  for(let r=hr+1; r<=g.maxR; r++){
+    const pos = at(r,cPos); if(typeof pos!=="string") continue;
+    const bm = /директор\s+філії\s+([A-ZА-ЯІЇЄҐ0-9-]+)/i.exec(pos); if(bm){ branch = "Філія " + bm[1]; continue; }
+    if(!/водій/i.test(pos)) continue;
+    const name = String(at(r,cName)||"").replace(/\s+/g," ").trim(); if(!name || /^-+$/.test(name)) continue;
+    let t = ""; g.cells.forEach((v,key)=>{ const [rr,cc] = key.split(",").map(Number); if(rr===r && cc!==cPos && cc!==cName && typeof v==="string") t += " | " + v; });
+    const fired = /звільн/i.test(t), unsure = /звільнено\s*\?/i.test(t), army = /(^|[^А-ЯІЇЄҐA-Z])ЗСУ([^А-ЯІЇЄҐA-Z]|$)/.test(t);
+    const st = fired ? (unsure ? "unsure" : "fired") : army ? "army" : "work";
+    const k = drvKey(name), dup = seen.has(k); seen.add(k);
+    rows.push({key:rows.length, r, name, pos:pos.replace(/\s+/g," ").trim(), branch, salary: typeof at(r,cSal)==="number" ? at(r,cSal) : 0, days: typeof at(r,cDays)==="number" ? at(r,cDays) : 0, st, dup, sel: !dup && st!=="fired"});
+  }
+  return {rows, title};
+}
+let DRV = null;
+function openDrvImp(file, p){
+  p.rows.forEach(r=>{ const id = Object.keys(S.drivers).find(i=>drvKey(S.drivers[i].name)===drvKey(r.name)); r.match = id || ""; });
+  DRV = {file, rows:p.rows, title:p.title};
+  renderDrvImp();
+  const dl = document.getElementById("impDlg"); try{ dl.showModal(); }catch(e){ dl.setAttribute("open",""); }
+}
+function renderDrvImp(){
+  const R = DRV.rows, nSel = R.filter(r=>r.sel).length, order = ["work","unsure","army","fired"];
+  const grp = st => { const rs = R.filter(r=>r.st===st); if(!rs.length) return "";
+    return `<h4><label><input type="checkbox" data-dg="${st}" ${rs.every(r=>r.sel||r.dup)?"checked":""}> ${esc(DRV_ST[st][0][0].toUpperCase()+DRV_ST[st][0].slice(1))}</label> <span class="small muted">· ${rs.length}</span></h4>
+    <div class="tw"><table><thead><tr><th></th><th>ПІБ</th><th>Посада</th><th>Філія</th><th class="n">Оклад</th><th class="n">Відпрацьовано днів</th><th>У довіднику</th></tr></thead><tbody>
+    ${rs.map(r=>`<tr class="${r.sel?"":"off"}"><td><input type="checkbox" data-dr="${r.key}" ${r.sel?"checked":""} ${r.dup?"disabled":""} aria-label="Імпортувати ${esc(r.name)}"></td><td><b>${esc(r.name)}</b>${r.dup?' <span class="pill warn">дубль, пропущено</span>':""}</td><td>${esc(r.pos)}</td><td>${esc(r.branch||"—")}</td><td class="n">${r.salary?fmt(r.salary,0):"—"}</td><td class="n">${r.days?fmt(r.days,1):"—"}</td><td style="white-space:nowrap">${r.match?"🔄 оновити":"➕ нове"}</td></tr>`).join("")}</tbody></table></div>`; };
+  document.getElementById("impBody").innerHTML = `<div class="dlg-h"><h3 id="impTitle">📥 Імпорт водіїв з відомості</h3><div class="small muted">${esc(DRV.file)}${DRV.title?` · ${esc(DRV.title)}`:""} · знайдено ${R.length} водіїв (посада містить «водій»)</div></div>
+    <div class="dlg-b">
+      <div class="info small" style="margin:6px 0">Що потрапить у довідник: ПІБ, посада, філія (з рядка «Директор філії …»), оклад. Статус: «працює» — активний; «звільнено», «звільнено? уточнити», «ЗСУ» — неактивний (позначку «Активний» можна змінити). Номери карток, виплати й примітки <b>не імпортуються</b>. Збіг з наявним водієм — за ПІБ: оновлюються посада, філія, оклад і статус, ранг і табельний № не змінюються.</div>
+      ${order.map(grp).join("")}
+    </div>
+    <div class="dlg-f"><span class="small muted" style="align-self:center">Дані зберігаються лише у вашому браузері.</span><span style="display:flex;gap:6px"><button type="button" data-dact="cancel">Скасувати</button><button type="button" class="primary" data-dact="go" ${nSel?"":"disabled"}>Імпортувати ${nSel} водіїв</button></span></div>`;
+}
+function applyDrvImport(){
+  const rows = DRV.rows.filter(r=>r.sel && !r.dup); if(!rows.length) return;
+  let added = 0, upd = 0;
+  rows.forEach(r=>{
+    let id = Object.keys(S.drivers).find(i=>drvKey(S.drivers[i].name)===drvKey(r.name));
+    const patch = {pos:r.pos, branch:r.branch, salary:r.salary, st:r.st, active: r.st==="work"};
+    if(id){ Object.assign(S.drivers[id], patch); upd++; }
+    else { id = "d"+newUid(); S.drivers[id] = Object.assign({name:r.name, tab:"", role: /^водій/i.test(r.pos) ? "courier" : "other", rank:""}, patch); added++; }
+  });
+  LAST_DRV = {file:DRV.file, added, upd};
+  const dl = document.getElementById("impDlg"); try{ dl.close(); }catch(e){ dl.removeAttribute("open"); } DRV = null;
+  save(); renderFields(); render();
+}
+document.getElementById("impDlg").addEventListener("change", e=>{ if(!DRV) return; const el = e.target; e.stopPropagation();
+  if(el.dataset.dr!==undefined){ DRV.rows[+el.dataset.dr].sel = el.checked; renderDrvImp(); }
+  else if(el.dataset.dg!==undefined){ DRV.rows.forEach(r=>{ if(r.st===el.dataset.dg && !r.dup) r.sel = el.checked; }); renderDrvImp(); }
+}, true);
+document.getElementById("impDlg").addEventListener("click", e=>{ if(!DRV) return; const b = e.target.closest("[data-dact]"); if(!b) return; e.stopPropagation(); if(b.dataset.dact==="go") applyDrvImport(); else { const dl = document.getElementById("impDlg"); try{ dl.close(); }catch(_){ dl.removeAttribute("open"); } DRV = null; } });
+document.getElementById("impDlg").addEventListener("cancel", ()=>{ DRV = null; });
+document.getElementById("fDrvXlsx").addEventListener("change", async e=>{
+  e.stopPropagation(); const f = e.target.files[0]; e.target.value = ""; if(!f) return;
+  try{ const g = await readXlsx(f), p = parseDriverGrid(g); if(p.error) throw new Error(p.error); if(!p.rows.length) throw new Error("не знайдено жодного рядка, де посада містить «водій»."); openDrvImp(f.name, p); }
+  catch(err){ alertSafe("Не вдалося прочитати Excel: " + ((err && err.message) || err)); }
+});
+
 function findMatch(r){
   return S.fleet.find(e=>{ const c = (e.uid===S.active ? S : e.data).card; return (r.inv && c.inv_no && c.inv_no===r.inv) || (c.plate && plateKey(c.plate)===r.plate); });
 }
@@ -2591,6 +2666,7 @@ document.addEventListener("click", e=>{
   else if(act==="dup") dupVehicle();
   else if(act==="del") delVehicle();
   else if(act==="addmonth-card"){ const k = (document.getElementById("cardNewMonth").value||thisMonth()); if(!S.log.months[k]) S.log.months[k] = clone(MONTH0); S.log.sel = k; save(); renderFields(); render(); }
+  else if(act==="impdrv") document.getElementById("fDrvXlsx").click();
   else if(act==="adddrv"){ const id = "d"+newUid(); S.drivers[id] = {name:"", tab:"", role:"courier", rank:"", active:true}; save(); renderFields(); render(); const el = document.querySelector(`[data-k="drivers.${id}.name"]`); if(el) try{ el.focus(); }catch(_){} }
   else if(act==="deldrv"){ const id = b.dataset.id; const used = Object.values(S.sheet).some(mo=>Object.values(mo).some(v=>Object.values(v).some(l=>l.some(x=>x.d===id)))); if(confirmSafe(`Видалити водія «${drvName(id)}» з довідника?${used?" Він є в табелі: записи залишаться без імені водія.":""}`)){ delete S.drivers[id]; save(); renderFields(); render(); } }
   else if(act==="sheetprev"||act==="sheetnext"){ S.sheetSel = shiftMonth(S.sheetSel||thisMonth(), act==="sheetprev"?-1:1); save(); render(); }
