@@ -149,6 +149,13 @@ dialog#dayDlg::backdrop,dialog#impDlg::backdrop{background:rgba(15,20,30,.45)}
 .wbar i{display:block;height:100%;background:var(--accent)}
 .wbar.full i{background:var(--muted)}
 table tr.grp td{background:var(--bg);font-weight:700}
+#tblRenew input[type=text]{width:100%;min-width:56px;font:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);text-align:right}
+#tblRenew input.price{min-width:96px}
+#tblRenew td{vertical-align:top}
+#tblRenew .cp{padding:3px 6px;font-size:12px;white-space:nowrap}
+#tblRenew tr.skip td{opacity:.5}
+.rbar{display:inline-block;height:10px;border-radius:3px;background:var(--accent);vertical-align:middle}
+.rbar.bad{background:var(--bad)}
 .dlg-h{padding:12px 14px;border-bottom:1px solid var(--line)}
 .dlg-h h3{margin:0;font-size:16px}
 .dlg-b{padding:10px 14px}
@@ -207,6 +214,7 @@ table tr.grp td{background:var(--bg);font-weight:700}
   <nav class="tabs" role="tablist" id="tabs">
     <button role="tab" data-t="overview">📊 Огляд</button>
     <button role="tab" data-t="fleet">🚗 Автопарк</button>
+    <button role="tab" data-t="renew">🔄 Оновлення парку</button>
     <button role="tab" data-t="fact">📒 Журнал факту</button>
     <button role="tab" data-t="sheet">🗓️ Табель авто</button>
     <button role="tab" data-t="inputs">🚚 Авто і витрати</button>
@@ -273,6 +281,46 @@ table tr.grp td{background:var(--bg);font-weight:700}
   </section>
 
   <!-- ТАБЕЛЬ -->
+  <section class="tab" id="t-renew">
+    <div class="bluf" id="renBluf"></div>
+    <div class="grid3" id="fieldsRenew"></div>
+    <div class="card">
+      <div class="blk-h"><h2>🚗 Коли міняти кожне авто і скільки відкладати</h2></div>
+      <p class="small muted" style="margin:4px 0 8px">Достатньо ввести ціну нового аналога для однієї машини моделі й натиснути «⇩ такі ж» — ціна скопіюється на всі авто цієї моделі. Рік заміни можна задати вручну, інакше він рахується за правилами вище.</p>
+      <div class="tw"><table id="tblRenew"></table></div>
+      <p class="small muted"><b>Потрібно на дату заміни</b> = ціна нового з подорожчанням − продаж старого (для лізингу — лише аванс). <b>Відкладати/міс</b> — щоб накопичити цю суму до дати заміни. <b>У собівартість/міс</b> = (ціна нового сьогодні − продаж старого) ÷ цикл заміни: рівна сума, з якою парк оновлюється без провалів, її й варто закладати в ціну.</p>
+    </div>
+    <div class="card">
+      <h2>📅 План оновлення за роками</h2>
+      <div class="tw"><table id="tblRenPlan"></table></div>
+      <p class="small muted">Показано першу заміну кожного авто. Прострочені заміни віднесено на поточний рік. Якщо в одному році збігається багато замін, частину варто перенести на рік раніше чи пізніше, щоб вирівняти витрати.</p>
+    </div>
+    <div class="card">
+      <h2>📚 Як це роблять інші компанії</h2>
+      <ol class="small">
+        <li><b>Окремий фонд заміни авто.</b> Муніципальні автопарки США щороку відраховують на кожне авто внесок: (очікувана ціна заміни − виручка від продажу старого) ÷ цикл заміни. Внесок задають, коли авто стає до роботи, і переглядають, коли змінюються ціни чи строк служби. Гроші від продажу старих авто повертають у фонд. <span class="muted">[1–3]</span></li>
+        <li><b>Закладати подорожчання.</b> Оскільки гроші збирають на майбутню покупку, у внесок закладають зростання цін: у США типово 3–5% на рік. Для України борд за замовчуванням бере прогноз інфляції НБУ на 2027 рік: 7,3%. <span class="muted">[1, 3, 8]</span></li>
+        <li><b>Коли міняти — три підходи.</b> (а) за віком і/або пробігом — просто, але без огляду на стан конкретного авто; (б) за витратами на ремонт — оцінювати заміну, коли витрати на обслуговування й ремонт сягають 30% залишкової (ринкової) вартості авто; (в) за повною вартістю володіння — міняти, коли середньорічні витрати (знецінення + ремонт + простої) найнижчі. Галузевий орієнтир для легких комерційних авто — 4–7 років. <span class="muted">[4, 5]</span></li>
+        <li><b>Залишкова вартість.</b> У Великій Британії малі фургони через 3 роки і 96 тис. км коштували ~20–26% ціни нового (2016); у США великі фургони прогнозували ~33–34% через 5 років (2014). Це давні й закордонні дані: для свого розрахунку беріть ціни вживаних авто на українському ринку. <span class="muted">[6, 7]</span></li>
+        <li><b>Якщо заміни вже прострочені.</b> Відставання закривають поєднанням: наявні кошти фонду + регулярні внески + позика або лізинг. <span class="muted">[2]</span></li>
+        <li><b>Лізинг як альтернатива.</b> Державна програма «Доступний фінансовий лізинг 5-7-9%» діє у 2026 році; тоді з резерву потрібен лише аванс, а платежі стають поточними витратами. <span class="muted">[9, 10]</span></li>
+        <li><b>Для ціни послуги</b> закладайте рівномірний внесок на заміну, а не бухгалтерську амортизацію: після повного зносу вона стає 0, і ціна перестає покривати майбутню покупку авто. Резерв не додають до амортизації, а ставлять замість неї.</li>
+      </ol>
+      <details class="small"><summary>Джерела (дати публікації)</summary><ol>
+        <li><a href="https://www.government-fleet.com/articles/vehicle-replacement-policy-the-lifeline-of-government-fleet-management" target="_blank" rel="noopener">Government Fleet: Vehicle Replacement Policy (D. Weichman, Palm Beach County), 03.2004</a></li>
+        <li><a href="https://www.mtas.tennessee.edu/reference/fleet-funding" target="_blank" rel="noopener">MTAS, University of Tennessee: Fleet Funding</a> і <a href="https://www.mtas.tennessee.edu/reference/funding-vehicle-replacement-program" target="_blank" rel="noopener">Funding a Vehicle Replacement Program</a> (переглянуто 07.2026)</li>
+        <li><a href="https://public.destinyhosted.com/bilmtdocs/2021/CCWS/20211115_1165/8628_FY2023_Equipment_Replacement_Plan_Book.pdf" target="_blank" rel="noopener">Муніципальний план заміни техніки (Equipment Replacement Plan FY2023)</a></li>
+        <li><a href="https://www.automotive-fleet.com/155875/how-to-calculate-optimal-replacement-cycles" target="_blank" rel="noopener">Automotive Fleet: How to Calculate Optimal Replacement Cycles (S. Bibona), 13.01.2015</a></li>
+        <li><a href="https://www.worktruckonline.com/articles/trends-in-vocational-truck-replacement-cycling" target="_blank" rel="noopener">Work Truck: Trends in Vocational Truck Replacement Cycling (порада Element Fleet Management)</a></li>
+        <li><a href="https://www.parkers.co.uk/vans-pickups/best/2016/van-depreciation-rates-compared/" target="_blank" rel="noopener">Parkers: Van depreciation rates compared, 2016</a></li>
+        <li><a href="https://www.automotive-fleet.com/news/full-size-vans-only-vehicles-with-rising-residual-values" target="_blank" rel="noopener">Automotive Fleet: прогноз Black Book для фургонів 2014 модельного року</a></li>
+        <li><a href="https://news.dtkt.ua/finance/bank-system/116224-infliaciia-v-ukrayini-u-2026-roci-siagne-125-nbu-opriliudniv-prognoz-ekonomiki-do-2028-roku" target="_blank" rel="noopener">Дебет-Кредит: прогноз НБУ — інфляція 12,5% у 2026, 7,3% у 2027, 10.2026</a></li>
+        <li><a href="https://unexbank.ua/en/blog/terms-and-requirements-of-the-5-7-9-state-lending-and-leasing-programmes-in-2026" target="_blank" rel="noopener">Юнекс Банк: умови програм 5-7-9% у 2026 році, 06.08.2026</a></li>
+        <li><a href="https://privatbank.ua/get/table/collection/23/pdf" target="_blank" rel="noopener">ПриватБанк: тарифи з лізингу, дані на 02.05.2026</a></li>
+      </ol></details>
+    </div>
+  </section>
+
   <section class="tab" id="t-sheet">
     <div class="bluf" id="sheetBluf"></div>
     <div class="card">
@@ -617,7 +665,9 @@ const CARD0 = {id:"",plate:"",make:"",model:"",modification:"",year:0,vin:"",bod
   fuel:"diesel",engine_l:0,power_hp:0,euro:"",norm_l100:0,tank_l:0,own:"own",buy_date:"",lessor:"",lease_end:"",
   start_date:"",start_km:0,cur_date:"",cur_km:0,next_service_km:0,day_limit_km:0,osago_to:"",kasko_to:"",gc_to:"",inspect_to:"",tacho_to:"",
   tires_size:"",tires_season:"summer",tires_date:"",status:"active",driver_name:"",branch:"",gps_id:"",equipment:"",notes:"",inv_no:""};
-const VEH_BOOK0 = {book_on:false,acc_dep:0,acc_date:"",liq_uah:0};
+const VEH_BOOK0 = {book_on:false,acc_dep:0,acc_date:"",liq_uah:0,renew_price:0,renew_year:"",renew_skip:false};
+// Оновлення парку (спільні правила). growth_pct = прогноз інфляції НБУ на 2027 р. (Інфляційний звіт, жовтень 2026)
+const RENEW0 = {cycle_years:7, km_limit:0, resale_pct:0, growth_pct:7.3, fin:"cash", adv_pct:0, deposit_pct:0, fund_uah:0, cost_mode:"book"};
 const todayISO = () => { const d=new Date(); return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10); };
 const newUid = () => "v"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 
@@ -932,6 +982,12 @@ const CARD_GROUPS = [
   {k:"card.lessor",l:"Лізингодавець / орендодавець / банк",t:"text",show:s=>!!s.card.own && s.card.own!=="own"},
   {k:"card.lease_end",l:"Закінчення договору",t:"date",show:s=>!!s.card.own && s.card.own!=="own"}
  ]},
+ {id:"cRen", title:"🔄 Оновлення авто", fields:[
+  {k:"veh.renew_price",l:"Ціна нового аналога сьогодні",u:"грн",h:"Без ПДВ для платника ПДВ. Оновлюйте раз на пів року"},
+  {k:"card.year",l:"Рік випуску",u:"рік"},
+  {k:"veh.renew_year",l:"Рік заміни вручну",u:"рік",opt:true,ph:"за правилом",h:"Порожньо = за правилами з вкладки «🔄 Оновлення парку» (вік або пробіг)"},
+  {k:"veh.renew_skip",l:"Не замінювати (продамо або спишемо без заміни)",t:"chk"}
+ ], out:"ren"},
  {id:"cVal", title:"💰 Вартість і амортизація", fields:[
   {k:"card.inv_no",l:"Інвентарний № (бухоблік)",t:"text",h:"За ним оновлюються дані при наступному імпорті з Excel"},
   {k:"veh.price",l:"Первісна вартість",u:"грн"},
@@ -1046,7 +1102,7 @@ function vehDefaults(p){ const P = clone(PRESETS[PRESETS[p]?p:"empty"]); const d
 function pickVeh(s){ const d={}; PER_VEH.forEach(k=>d[k]=clone(s[k])); return d; }
 function defaults(p){
   const d = clone(PRESETS[p]); d.preset = p; d.checks = {}; d.open = {cId:true,cKm:true};
-  d.drivers = {}; d.sheet = {}; d.sheetSel = ""; d.cfg = {tol_pct:1, tol_km:5};
+  d.drivers = {}; d.sheet = {}; d.sheetSel = ""; d.cfg = {tol_pct:1, tol_km:5}; d.renew = clone(RENEW0);
   d.card.id = "AV-001"; d.card.start_date = todayISO(); d.card.cur_date = todayISO();
   const uid = newUid(); d.fleet = [{uid, data: pickVeh(d)}]; d.active = uid;
   return d;
@@ -1219,6 +1275,52 @@ function depInfo(s, refYM){
   return r;
 }
 
+/* ---------- оновлення парку ---------- */
+const renewCfg = s => Object.assign({}, RENEW0, (s && s.renew) || {});
+// Для одного авто: коли заміна, скільки коштуватиме нове, скільки потрібно на дату заміни, рівномірний внесок у собівартість
+function renewInfo(s, refYM){
+  const R = renewCfg(s), v = s.veh, c = s.card || {}, ref = refYM || thisMonth();
+  const r = {skip:!!v.renew_skip, price0:Math.max(0,+v.renew_price||0), ok:false, why:"", startYM:"", startSrc:"", dueYM:"", src:"", months:NaN, overdue:false, priceAt:0, resale:0, need:0, charge:0, cycleM:NaN, ageY:NaN};
+  if(r.skip){ r.why = "не замінюється"; return r; }
+  const D = depInfo(s, ref);
+  if(D.startYM){ r.startYM = shiftMonth(D.startYM, -1); r.startSrc = "за нарахованою амортизацією"; }
+  else if(/^\d{4}-\d{2}/.test(c.buy_date||"")){ r.startYM = c.buy_date.slice(0,7); r.startSrc = "дата придбання"; }
+  else if(+c.year>1980){ r.startYM = `${+c.year}-07`; r.startSrc = "рік випуску (≈ середина року)"; }
+  if(r.startYM) r.ageY = ymDiff(r.startYM, ref)/12;
+  const cycM = Math.round((+R.cycle_years||0)*12), kmm = +((s.ops||{}).km_month)||0, curKm = +c.cur_km || +c.start_km || 0;
+  const kmCycle = (R.km_limit>0 && kmm>0) ? R.km_limit/kmm : Infinity;
+  r.cycleM = Math.min(cycM>0 ? cycM : Infinity, kmCycle);
+  if(r.price0>0 && isFinite(r.cycleM) && r.cycleM>0) r.charge = r.price0*(1 - R.resale_pct/100)/r.cycleM;
+  if(+v.renew_year>2000){ r.dueYM = `${+v.renew_year}-01`; r.src = "вручну"; }
+  else {
+    const ageDue = r.startYM && cycM>0 ? shiftMonth(r.startYM, cycM) : "";
+    const kmDue = (R.km_limit>0 && kmm>0 && curKm>0) ? shiftMonth(ref, Math.max(0, Math.ceil((R.km_limit - curKm)/kmm))) : "";
+    if(ageDue && (!kmDue || ymDiff(ageDue, kmDue) >= 0)){ r.dueYM = ageDue; r.src = `вік ${fmt(R.cycle_years,0)} р.`; }
+    else if(kmDue){ r.dueYM = kmDue; r.src = `пробіг ${fmt(R.km_limit,0)} км`; }
+  }
+  if(!r.price0){ r.why = "немає ціни нового авто"; return r; }
+  if(!r.dueYM){ r.why = "невідомий вік: вкажіть рік випуску або рік заміни"; return r; }
+  const diff = ymDiff(ref, r.dueYM);
+  r.overdue = diff < 0; r.months = Math.max(0, diff);
+  r.priceAt = r.price0 * Math.pow(1 + R.growth_pct/100, r.months/12);
+  r.resale = r.priceAt * R.resale_pct/100;
+  r.need = Math.max(0, r.priceAt*(R.fin==="lease" ? R.adv_pct/100 : 1) - r.resale);
+  r.ok = true;
+  return r;
+}
+// Для всього парку: розподіл уже відкладених коштів на найближчі заміни і щомісячні внески (фонд накопичення)
+function renewPlan(){
+  const R = renewCfg(S), i = Math.max(0,+R.deposit_pct||0)/100/12;
+  const items = S.fleet.map(e=>{ const d = e.uid===S.active ? S : e.data; return {uid:e.uid, d, ri: renewInfo({veh:d.veh, card:d.card, ops:d.ops, renew:R}), alloc:0, gap:0, pmt:0, now:0}; });
+  let fund = Math.max(0, +R.fund_uah||0);
+  items.filter(x=>x.ri.ok).sort((a,b)=>a.ri.months - b.ri.months).forEach(x=>{
+    x.alloc = Math.min(fund, x.ri.need); fund -= x.alloc; x.gap = x.ri.need - x.alloc;
+    if(x.ri.months<=0) x.now = x.gap;
+    else x.pmt = i>0 ? x.gap*i/(Math.pow(1+i, x.ri.months) - 1) : x.gap/x.ri.months;
+  });
+  return {items, R, fundLeft:fund};
+}
+
 function calc(s){
   const v=s.veh, d=s.driver, o=s.ops, I=s.ins, X=s.fx, R=s.rep;
   const fuelNet = o.vat_payer ? v.fuel_price/(1+VAT) : v.fuel_price;
@@ -1230,8 +1332,10 @@ function calc(s){
   const fuelKm = lkm*fuelNet;
   const adblueKm = lkm*v.adblue_pct/100*v.adblue_price;
   const tiresKm = v.tire_life_km>0 ? v.tire_set_cost/v.tire_life_km : 0;
-  const dep = depInfo(s);
-  const depKm = dep.km, depMonth = dep.month;
+  const dep = depInfo(s), ren = renewInfo(s);
+  let depKm = dep.km, depMonth = dep.month, depSrc = "book";
+  const cMode = renewCfg(s).cost_mode;
+  if(cMode!=="book" && ren.charge>0 && (cMode==="renew" || ren.charge > dep.km*o.km_month + dep.month)){ depKm = 0; depMonth = ren.charge; depSrc = "renew"; }
   const capMonth = (v.price + dep.liq)/2 * v.capital_rate/100/12;
   // страхування
   const kSum = I.kasko_sum_auto ? v.price : I.kasko_sum;
@@ -1278,7 +1382,7 @@ function calc(s){
   const fixedAll = (fixedVeh + drv.empFixed + drv.empPts + perDiemMonth)*(1+oh);
   const comps = [
     ["Пальне", fuelKm*km],["AdBlue", adblueKm*km],["Шини (покупка)", tiresKm*km],["Ремонт і ТО", repVarKm*km + repFixedM],
-    ["Амортизація", depKm*km + depMonth],["Вартість капіталу", capMonth],["Страхування", insMonth],["Інші постійні", otherMonth],
+    [depSrc==="renew" ? "Резерв на оновлення авто" : "Амортизація", depKm*km + depMonth],["Вартість капіталу", capMonth],["Страхування", insMonth],["Інші постійні", otherMonth],
     ["Водій: зарплата + ЄСВ", driverMonth],["Добові", perDiemMonth],["Накладні", overhead]
   ];
   const varShare = total>0 ? (varKm*km*(1+oh))/total : NaN;
@@ -1291,7 +1395,7 @@ function calc(s){
     plan:pk(repVarKm*km), acc:pk(accM), tireSvc:pk(tireSvcM), wash:pk(washM), diag:pk(diagM),
     rep:pk(repVarKm*km + repFixedM)
   };
-  return {fuelNet,drv,driverMonth,perDiemMonth,lkm,fuelKm,adblueKm,tiresKm,repVarKm,repFixedM,dep,depKm,depMonth,capMonth,insMonth,otherMonth,
+  return {fuelNet,drv,driverMonth,perDiemMonth,lkm,fuelKm,adblueKm,tiresKm,repVarKm,repFixedM,dep,ren,depSrc,depKm,depMonth,capMonth,insMonth,otherMonth,
           kSum,kBase,kPrem,kFr,kFrTheft,kCover,accOwnCase,accCovered,toKm,partsKm,
           varKm,fixedVeh,km,e,oh,hours,direct,overhead,total,costKm,costLoadedKm,costHour,Cz0,Cp0,Pt0,Cz,Cp,fixedAll,comps,varShare,sub};
 }
@@ -1404,7 +1508,25 @@ function srcFor(k){
   return null;
 }
 const F_SHEETCFG = [{g:null,it:[{k:"cfg.tol_pct",l:"Допустима розбіжність табеля й одометра",u:"%"},{k:"cfg.tol_km",l:"але не менше ніж",u:"км"}]}];
-const ALL_GROUPS = {fieldsSheetCfg:F_SHEETCFG, fieldsL:F_L, fieldsTrip:F_TRIP, fieldsRoute:F_ROUTE, fieldsClause:F_CLAUSE, fieldsDefer:F_DEFER, fieldsBE:F_BE};
+const COST_MODES = [["book","Амортизація"],["renew","Резерв на оновлення"],["max","Більше з двох"]];
+const F_RENEW = [
+ {g:"⚙️ Коли міняти авто", it:[
+  {k:"renew.cycle_years",l:"Замінювати у віці",u:"років",h:"Вік від початку експлуатації. Галузевий орієнтир для легких комерційних авто — 4–7 років (Element Fleet Management, Work Truck)"},
+  {k:"renew.km_limit",l:"…або при пробігу",u:"км",h:"0 = не враховувати. Працює, якщо в картці авто є поточний пробіг, а в розрахунку — пробіг за місяць"},
+  {k:"renew.resale_pct",l:"Продаж старого авто",u:"% ціни нового",h:"Скільки виручите за старе авто у віці заміни, у % від ціни нового. Подивіться ціни таких самих авто того ж віку на AUTO.RIA. 0 = продаж не враховано"}
+ ]},
+ {g:"💰 Як накопичувати", it:[
+  {k:"renew.growth_pct",l:"Подорожчання нових авто",u:"%/рік",h:"За замовчуванням — прогноз інфляції НБУ на 2027 рік: 7,3% (жовтень 2026). Ціни імпортних авто залежать і від курсу валют"},
+  {k:"renew.fin",l:"Чим платимо за нове авто",t:"select",o:[["cash","Власні кошти"],["lease","Лізинг: лише аванс"]],h:"Власні кошти — резерв на всю ціну авто. Лізинг — резерв лише на аванс"},
+  {k:"renew.adv_pct",l:"Аванс за лізингом",u:"% ціни",show:s=>s.renew.fin==="lease",h:"Уточніть у лізингодавця. Лізингові платежі після купівлі — це вже поточні витрати"},
+  {k:"renew.deposit_pct",l:"Дохідність резерву (депозит, ОВДП)",u:"%/рік",h:"Після податків. 0 = гроші просто лежать на рахунку (обережний варіант)"},
+  {k:"renew.fund_uah",l:"Вже відкладено на оновлення",u:"грн",h:"Іде на найближчі заміни"}
+ ]},
+ {g:"🧮 Що закладати в собівартість", it:[
+  {k:"renew.cost_mode",l:"Вартість авто в собівартості 1 км",t:"select",o:COST_MODES,h:"Резерв на оновлення не додається до амортизації, а замінює її: інакше вартість авто врахується двічі"}
+ ], out:"renmode"}
+];
+const ALL_GROUPS = {fieldsRenew:F_RENEW, fieldsSheetCfg:F_SHEETCFG, fieldsL:F_L, fieldsTrip:F_TRIP, fieldsRoute:F_ROUTE, fieldsClause:F_CLAUSE, fieldsDefer:F_DEFER, fieldsBE:F_BE};
 function blockFields(){ const out=[]; const walk=g=>{ (g.fields||[]).forEach(f=>out.push(f)); (g.children||[]).forEach(walk); }; BLOCKS.forEach(b=>b.groups.forEach(walk)); return out; }
 function allFields(){ return Object.values(ALL_GROUPS).flatMap(gs=>gs.flatMap(g=>g.it)).concat(blockFields()).concat(CARD_GROUPS.flatMap(g=>g.fields)); }
 function renderFields(){
@@ -1454,7 +1576,8 @@ function renderBlocks(c){
   // амортизація (лише читання)
   const ro = document.querySelector('[data-ro="gAmort"]');
   if(ro) ro.innerHTML = `<table><tbody>
-    <tr><td>Амортизація: ${esc(lbl(DEP_METHODS,S.veh.dep_method).toLowerCase())}${c.dep.book?" · з урахуванням нарахованого зносу":""}</td><td class="n">${S.veh.dep_method==="km"?fmt(c.depKm)+" грн/км ("+uah(c.depKm*c.km)+"/міс)":uah(c.depMonth)+"/міс"}${c.dep.full?' <span class="pill">повністю замортизовано</span>':""}</td></tr>
+    <tr><td>Амортизація: ${esc(lbl(DEP_METHODS,S.veh.dep_method).toLowerCase())}${c.dep.book?" · з урахуванням нарахованого зносу":""}</td><td class="n">${S.veh.dep_method==="km"?fmt(c.depKm)+" грн/км ("+uah(c.depKm*c.km)+"/міс)":uah(c.depMonth)+"/міс"}${c.dep.full?' <span class="pill">повністю замортизовано</span>':""}${c.depSrc==="renew"?' <span class="pill">замінено резервом</span>':""}</td></tr>
+    <tr><td>Резерв на оновлення: ${c.ren.price0>0?`(${uah(c.ren.price0)} − продаж старого) ÷ ${fmt(c.ren.cycleM,0)} міс.`:"ціна нового аналога не вказана"}</td><td class="n">${c.ren.charge>0?uah(c.ren.charge)+"/міс":"—"}${c.depSrc==="renew"?' <span class="pill ok">у собівартості</span>':""}</td></tr>
     <tr><td>Вартість капіталу (${fmt(S.veh.capital_rate,1)}% річних)</td><td class="n">${uah(c.capMonth)}/міс</td></tr></tbody></table>
     <p class="small muted">Змінюється у картці «🚚 Автомобіль» ліворуч. Амортизація за пробігом входить у змінні (Cz).</p>`;
   // КАСКО
@@ -1960,6 +2083,139 @@ function renderVal(){
     + (all.full ? ` Повністю замортизовано <b>${all.full} з ${all.n}</b> авто: у них амортизація = 0, тому собівартість нижча, але оновлення парку в ціну не закладене. Щоб закласти, вимкніть «Враховувати нарахований знос» у картці авто й вкажіть вартість заміни.` : "");
 }
 
+/* ---------- оновлення парку: вкладка ---------- */
+const f0 = x => fmt(x,0);
+const renewName = d => [d.card.make, d.card.model].filter(Boolean).join(" ") || d.veh.name || "";
+const modelKey = d => renewName(d).toLowerCase().replace(/\s+/g," ").trim();
+function renRowOut(x){
+  const ri = x.ri;
+  if(ri.skip) return {due:'<span class="muted">не замінюється</span>', need:"—", pmt:"—", chg:"—"};
+  const chg = ri.charge>0 ? f0(ri.charge) : "—";
+  if(!ri.ok) return {due:`<span class="pill warn">${esc(ri.why)}</span>`, need:"—", pmt:"—", chg};
+  const due = `<b>${ym2(ri.dueYM)}</b>${ri.overdue?' <span class="pill bad">прострочено</span>':ri.months===0?' <span class="pill warn">цього місяця</span>':`<div class="small muted">через ${f0(ri.months,0)} міс. · ${esc(ri.src)}</div>`}${ri.overdue?`<div class="small muted">${esc(ri.src)}</div>`:""}`;
+  const need = `${f0(ri.need)}${x.alloc>0?`<div class="small muted">з них відкладено ${f0(x.alloc)}</div>`:""}`;
+  const pmt = ri.months<=0 ? (x.now>0 ? `<b style="color:var(--bad)">${f0(x.now)} зараз</b>` : "0") : f0(x.pmt);
+  return {due, need, pmt, chg};
+}
+function renewTableHTML(P){
+  const groups = []; P.items.forEach(x=>{ const g = x.d.card.branch || "Без підрозділу"; let G = groups.find(q=>q.name===g); if(!G){ G = {name:g, items:[]}; groups.push(G); } G.items.push(x); });
+  const row = x => { const d = x.d, cd = d.card, ph = x.ri.dueYM ? x.ri.dueYM.slice(0,4) : "рік";
+    return `<tr data-ruid="${x.uid}" class="${d.veh.renew_skip?"skip":""}">
+      <td><input type="checkbox" data-rk="veh.renew_skip" data-inv="1" ${d.veh.renew_skip?"":"checked"} aria-label="Замінювати ${esc(cd.plate||cd.id||"")}"></td>
+      <td><b>${esc(cd.id||"—")}</b> ${esc(cd.plate||"")}<div class="small muted">${esc(renewName(d))}</div></td>
+      <td><input type="text" inputmode="numeric" data-rk="card.year" value="${+cd.year>0?esc(cd.year):""}" placeholder="—" aria-label="Рік випуску ${esc(cd.plate||cd.id||"")}"></td>
+      <td><div style="display:flex;gap:4px;align-items:center"><input type="text" inputmode="decimal" class="price" data-rk="veh.renew_price" value="${+d.veh.renew_price>0?esc(String(d.veh.renew_price).replace(".",",")):""}" placeholder="грн" aria-label="Ціна нового аналога ${esc(cd.plate||cd.id||"")}"><button type="button" class="cp" data-rcopy="${x.uid}" title="Скопіювати ціну на всі авто моделі «${esc(renewName(d))}»">⇩&nbsp;такі&nbsp;ж</button></div></td>
+      <td><input type="text" inputmode="numeric" data-rk="veh.renew_year" value="${+d.veh.renew_year>2000?esc(d.veh.renew_year):""}" placeholder="${esc(ph)}" aria-label="Рік заміни вручну ${esc(cd.plate||cd.id||"")}"></td>
+      <td data-ro="due"></td><td class="n" data-ro="need"></td><td class="n" data-ro="pmt"></td><td class="n" data-ro="chg"></td></tr>`; };
+  return `<thead><tr><th title="Зніміть позначку, якщо авто не замінюватимете">Міняти</th><th>Авто</th><th>Рік випуску</th><th>Ціна нового аналога, грн</th><th>Рік заміни вручну</th><th>Заміна</th><th class="n">Потрібно на дату заміни</th><th class="n">Відкладати / міс</th><th class="n">У собівартість / міс</th></tr></thead>
+    <tbody>${groups.map(G=>`<tr class="grp"><td colspan="6">${esc(G.name)} · ${G.items.length} авто</td><td class="n" data-rg="${esc(G.name)}" data-rgk="need"></td><td class="n" data-rg="${esc(G.name)}" data-rgk="pmt"></td><td class="n" data-rg="${esc(G.name)}" data-rgk="chg"></td></tr>` + G.items.map(row).join("")).join("")}</tbody>
+    <tfoot><tr class="tot"><td colspan="6">Разом</td><td class="n" data-rt="need"></td><td class="n" data-rt="pmt"></td><td class="n" data-rt="chg"></td></tr></tfoot>`;
+}
+function renderRenew(c){
+  const P = renewPlan(), R = P.R, tb = document.getElementById("tblRenew");
+  const key = P.items.map(x=>x.uid).join(",");
+  if(tb.dataset.key!==key || !tb.querySelector("tbody")){ tb.innerHTML = renewTableHTML(P); tb.dataset.key = key; }
+  const act = document.activeElement;
+  const sums = {}; const T = {need:0, pmt:0, now:0, chg:0};
+  P.items.forEach(x=>{
+    const tr = tb.querySelector(`tr[data-ruid="${x.uid}"]`); if(!tr) return;
+    const d = x.d;
+    tr.querySelector('[data-ro="due"]').parentElement.querySelectorAll("input[data-rk]").forEach(inp=>{
+      if(inp===act) return; const k = inp.dataset.rk, v = get(d,k);
+      if(inp.type==="checkbox") inp.checked = inp.dataset.inv ? !v : !!v;
+      else inp.value = k==="veh.renew_price" ? (+v>0 ? String(v).replace(".",",") : "") : k==="veh.renew_year" ? (+v>2000 ? v : "") : (+v>0 ? v : "");
+      if(k==="veh.renew_year") inp.placeholder = x.ri.dueYM && x.ri.src!=="вручну" ? x.ri.dueYM.slice(0,4) : "рік";
+    });
+    tr.classList.toggle("skip", !!d.veh.renew_skip);
+    const o = renRowOut(x); ["due","need","pmt","chg"].forEach(k=>{ tr.querySelector(`[data-ro="${k}"]`).innerHTML = o[k]; });
+    const g = d.card.branch || "Без підрозділу"; const s = sums[g] = sums[g] || {need:0, pmt:0, chg:0};
+    if(x.ri.ok){ s.need += x.ri.need; s.pmt += x.pmt; T.need += x.ri.need; T.pmt += x.pmt; T.now += x.now; }
+    if(!x.ri.skip && x.ri.charge>0){ s.chg += x.ri.charge; T.chg += x.ri.charge; }
+  });
+  tb.querySelectorAll("[data-rg]").forEach(td=>{ const s = sums[td.dataset.rg]; td.textContent = s ? f0(s[td.dataset.rgk]) : ""; });
+  tb.querySelectorAll("[data-rt]").forEach(td=>{ td.innerHTML = td.dataset.rt==="pmt" ? `${f0(T.pmt)}${T.now>0?`<div class="small" style="color:var(--bad)">+ ${f0(T.now)} зараз</div>`:""}` : f0(T[td.dataset.rt]); });
+  // план за роками
+  const nowY = +thisMonth().slice(0,4), ok = P.items.filter(x=>x.ri.ok);
+  const years = {}; ok.forEach(x=>{ const y = x.ri.overdue ? nowY : +x.ri.dueYM.slice(0,4); const Y = years[y] = years[y] || {n:0, buy:0, sell:0, need:0, over:0, list:[]}; Y.n++; Y.buy += x.ri.priceAt; Y.sell += x.ri.resale; Y.need += x.ri.need; if(x.ri.overdue) Y.over++; Y.list.push(x.d.card.plate || x.d.card.id); });
+  const ys = Object.keys(years).map(Number).sort((a,b)=>a-b), maxNeed = Math.max(1, ...ys.map(y=>years[y].need));
+  const pt = document.getElementById("tblRenPlan");
+  pt.innerHTML = ys.length ? `<thead><tr><th>Рік</th><th class="n">Авто</th><th class="n">Ціна нових</th><th class="n">Продаж старих</th><th class="n">Потрібно коштів</th><th style="width:30%"></th></tr></thead><tbody>${ys.map(y=>{ const Y = years[y]; return `<tr><td><b>${y}</b>${Y.over?` <span class="pill bad">${Y.over} прострочено</span>`:""}<div class="small muted">${esc(Y.list.join(", "))}</div></td><td class="n">${Y.n}</td><td class="n">${f0(Y.buy)}</td><td class="n">${f0(Y.sell)}</td><td class="n"><b>${f0(Y.need)}</b></td><td><span class="rbar${Y.over?" bad":""}" style="width:${Math.max(2, Y.need/maxNeed*100)}%"></span></td></tr>`; }).join("")}</tbody><tfoot><tr class="tot"><td>Разом</td><td class="n">${ok.length}</td><td class="n">${f0(ys.reduce((a,y)=>a+years[y].buy,0))}</td><td class="n">${f0(ys.reduce((a,y)=>a+years[y].sell,0))}</td><td class="n">${f0(T.need)}</td><td></td></tr></tfoot>` : `<tbody><tr><td class="muted">План з'явиться, коли для авто буде вказано ціну нового аналога і відомий вік або рік заміни.</td></tr></tbody>`;
+  // BLUF
+  const active = P.items.filter(x=>!x.ri.skip), noPrice = active.filter(x=>!x.ri.price0).length, noAge = active.filter(x=>x.ri.price0 && !x.ri.dueYM).length;
+  const overdue = ok.filter(x=>x.ri.overdue), peakY = ys.length ? ys.reduce((a,y)=>years[y].need>years[a].need?y:a, ys[0]) : null;
+  const kmSum = active.filter(x=>x.ri.charge>0).reduce((a,x)=>a+(+x.d.ops.km_month||0),0);
+  const bookM = active.filter(x=>x.ri.charge>0).reduce((a,x)=>{ const D = depInfo(x.d); return a + (x.d.veh.dep_method==="km" ? D.km*(+x.d.ops.km_month||0) : D.month); }, 0);
+  const lastY = ys.length ? ys[ys.length-1] : null;
+  let b = "";
+  if(!ok.length && !T.chg){
+    b = `<b>Щоб порахувати резерв, вкажіть ціну нового аналога</b> для авто в таблиці нижче: достатньо однієї ціни на модель, кнопка «⇩ такі ж» скопіює її на всі авто цієї моделі. Для авто без нарахованої амортизації вкажіть також рік випуску.`;
+  } else {
+    if(ok.length) b += `<b>Відкладайте ${uah(T.pmt)}/міс</b>, щоб без кредитів замінити ${ok.length - overdue.length} авто до ${lastY} року.`;
+    if(overdue.length) b += ` ⚠️ <b>Прострочена заміна: ${overdue.length} авто</b> (вік більший за правило) — потрібно ${uah(T.now)} зараз${T.now>0?` (або ${uah(T.now/12)}/міс, якщо розкласти на рік, чи лізинг)`:""}.`;
+    if(T.chg) b += `<br>У собівартість як вартість авто варто закладати <b>${uah(T.chg)}/міс</b>${kmSum>0?` (≈ ${fmt(T.chg/kmSum)} грн/км)`:""} — стала сума, з якою парк оновлюється рівномірно. Бухгалтерська амортизація цих самих авто зараз: ${uah(bookM)}/міс.`;
+    if(peakY!==null && ys.length>1) b += `<br>Пік витрат: <b>${peakY}</b> — ${years[peakY].n} авто, ${uah(years[peakY].need)}.`;
+  }
+  const miss = [noPrice?`${noPrice} без ціни нового аналога`:"", noAge?`${noAge} з невідомим віком (вкажіть рік випуску або рік заміни)`:""].filter(Boolean);
+  if(miss.length && (ok.length || T.chg)) b += `<br><span class="small">Ще не враховано: ${miss.join("; ")}.</span>`;
+  b += `<br><span class="small">У собівартості зараз: <b>${R.cost_mode==="book"?"бухгалтерська амортизація":R.cost_mode==="renew"?"резерв на оновлення замість амортизації":"більша з двох сум (амортизація чи резерв)"}</b> — змінюється в блоці «🧮 Що закладати в собівартість».</span>`;
+  document.getElementById("renBluf").innerHTML = b;
+  const rm = document.querySelector('[data-out="renmode"]');
+  if(rm) rm.innerHTML = `<p class="small">${R.cost_mode==="book" ? "Зараз ціна рахується з бухгалтерською амортизацією: для повністю замортизованих авто вартість авто в ціну не потрапляє." : R.cost_mode==="renew" ? "Для авто з ціною нового аналога амортизацію замінено резервом на оновлення. Авто без ціни лишаються з амортизацією." : "Для кожного авто береться більша сума: амортизація або резерв на оновлення."}</p>`;
+  // картка активного авто
+  const co = document.querySelector('[data-out="ren"]');
+  if(co){ const x = P.items.find(q=>q.uid===S.active); co.innerHTML = x ? renCardHTML(x, c) : ""; }
+}
+function renCardHTML(x, c){
+  const ri = x.ri, R = renewCfg(S), rows = [];
+  if(ri.skip) return `<p class="small muted">Авто не замінюється: резерв не рахується.</p>`;
+  rows.push(["Початок експлуатації", ri.startYM ? `${ym2(ri.startYM)} <span class="small muted">(${esc(ri.startSrc)})</span>` : "невідомо"]);
+  if(isFinite(ri.ageY)) rows.push(["Вік зараз", `${fmt(ri.ageY,1)} р.`]);
+  rows.push(["Заміна", ri.dueYM ? `${ym2(ri.dueYM)} <span class="small muted">(${esc(ri.src)})</span>${ri.overdue?' <span class="pill bad">прострочено</span>':""}` : "—"]);
+  if(ri.ok){
+    rows.push([`Ціна нового на дату заміни (+${fmt(R.growth_pct,1)}%/рік)`, uah(ri.priceAt)]);
+    if(ri.resale>0) rows.push([`Продаж старого (${f0(R.resale_pct,0)}%)`, "− "+uah(ri.resale)]);
+    rows.push([R.fin==="lease" ? `Потрібно на аванс (${f0(R.adv_pct,0)}%) мінус продаж` : "Потрібно на дату заміни", `<b>${uah(ri.need)}</b>`]);
+    if(x.alloc>0) rows.push(["З уже відкладених коштів", uah(x.alloc)]);
+    rows.push(["Відкладати щомісяця", ri.months>0 ? `<b>${uah(x.pmt)}</b> × ${f0(ri.months,0)} міс.` : `<b style="color:var(--bad)">${uah(x.now)} потрібно зараз</b>`]);
+  } else rows.push(["⚠️", esc(ri.why)]);
+  if(ri.charge>0) rows.push(["Рівномірний внесок у собівартість", `${uah(ri.charge)}/міс${c && c.depSrc==="renew"?' <span class="pill ok">у собівартості</span>':""}`]);
+  if(c) rows.push(["Бухгалтерська амортизація зараз", uah(c.dep.km*c.km + c.dep.month)+"/міс"]);
+  return `<table class="kv"><tbody>${rows.map(([a,b])=>`<tr><td>${a}</td><td class="n">${b}</td></tr>`).join("")}</tbody></table><p class="small muted">Правила заміни, подорожчання й спосіб накопичення — у вкладці «🔄 Оновлення парку».</p>`;
+}
+// введення прямо в таблиці оновлення (без перебудови таблиці, щоб не губився фокус)
+function renSet(uid, k, v){
+  const d = uid===S.active ? S : (S.fleet.find(e=>e.uid===uid)||{}).data; if(!d) return;
+  set(d, k, v);
+  if(uid===S.active) document.querySelectorAll(`[data-k="${k}"]`).forEach(o=>{ if(o.type==="checkbox") o.checked = !!v; else o.value = (v===""||v===0) && o.dataset.opt ? "" : String(v).replace(".",","); });
+}
+function renParse(k, raw){
+  if(k==="veh.renew_skip") return raw;
+  const t = String(raw).replace(/\s/g,"").replace(",", ".");
+  if(t==="") return k==="veh.renew_year" ? "" : 0;
+  const n = parseFloat(t); if(!isFinite(n) || n<0) return k==="veh.renew_year" ? "" : 0;
+  return k==="card.year" || k==="veh.renew_year" ? Math.round(n) : n;
+}
+document.getElementById("tblRenew").addEventListener("change", e=>{
+  const el = e.target, k = el.dataset.rk; if(!k) return; e.stopPropagation();
+  const tr = el.closest("tr[data-ruid]"); if(!tr) return;
+  renSet(tr.dataset.ruid, k, renParse(k, el.type==="checkbox" ? (el.dataset.inv ? !el.checked : el.checked) : el.value));
+  save(); render();
+});
+document.getElementById("tblRenew").addEventListener("input", e=>{ if(e.target.dataset.rk) e.stopPropagation(); });
+// копіювання ціни: на pointerdown (до втрати фокусу полем і перебудови рядка), з клавіатури — на click
+function renCopy(b){
+  const src = b.dataset.rcopy, sd = src===S.active ? S : S.fleet.find(q=>q.uid===src).data;
+  const inp = b.parentElement.querySelector('input[data-rk="veh.renew_price"]');
+  const price = inp ? renParse("veh.renew_price", inp.value) : +sd.veh.renew_price;
+  if(!(price>0)){ inp && inp.focus(); return; }
+  const mk = modelKey(sd); let n = 0;
+  S.fleet.forEach(q=>{ const d = q.uid===S.active ? S : q.data; if(modelKey(d)===mk){ renSet(q.uid, "veh.renew_price", price); n++; } });
+  save(); render();
+  b.textContent = `✅ ${n} авто`; setTimeout(()=>{ b.innerHTML = "⇩&nbsp;такі&nbsp;ж"; }, 1600);
+}
+document.getElementById("tblRenew").addEventListener("pointerdown", e=>{ const b = e.target.closest("button[data-rcopy]"); if(!b || e.button>0) return; e.preventDefault(); e.stopPropagation(); renCopy(b); });
+document.getElementById("tblRenew").addEventListener("click", e=>{ const b = e.target.closest("button[data-rcopy]"); if(!b) return; e.stopPropagation(); if(e.detail===0) renCopy(b); });
+
 /* ---------- імпорт з Excel (.xlsx) без сторонніх бібліотек ---------- */
 async function unzipXlsx(buf){
   const dv = new DataView(buf), u8 = new Uint8Array(buf), td = new TextDecoder("utf-8");
@@ -2136,6 +2392,7 @@ document.getElementById("fXlsx").addEventListener("change", async e=>{
 function render(){
   const c = calc(S), t = calcTrip(S,c), r = calcRoute(S,c);
   renderFleet(c);
+  renderRenew(c);
   renderFact();
   renderSheet();
   const vatK = S.ops.vat_payer ? 1+VAT : 1, m = S.ops.margin_pct/100;
@@ -2384,7 +2641,7 @@ function fallbackCopy(txt,done){ const ta=document.createElement("textarea"); ta
 /* ---------- старт ---------- */
 S = load();
 renderFields(); renderChecks(); render();
-const TABS = {overview:1,fleet:1,fact:1,sheet:1,inputs:1,trip:1,route:1,quote:1,sens:1,soft:1,method:1};
+const TABS = {overview:1,fleet:1,renew:1,fact:1,sheet:1,inputs:1,trip:1,route:1,quote:1,sens:1,soft:1,method:1};
 const h0 = (location.hash||"#overview").slice(1);
 setTab(h0 in TABS ? h0 : "overview");
 
