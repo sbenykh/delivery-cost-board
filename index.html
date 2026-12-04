@@ -546,6 +546,16 @@ dialog#askDlg::backdrop{background:rgba(15,20,30,.45)}
   </section>
 
   <!-- МЕТОДИКА -->
+  <section class="tab" id="t-norms">
+    <div class="bluf" id="normBluf"></div>
+    <div class="card">
+      <h2>📏 Нормативи і ринкові ціни</h2>
+      <p class="small muted">Тут одне місце для чисел із зовнішніх джерел. Змінене значення одразу застосовується в усіх авто й водіях, де стоїть позначка «з нормативу». Щопонеділка Claude перевіряє джерела й оновлює спільний борд; кожна зміна записується в журнал нижче.</p>
+      <div class="tw"><table id="tblNorms"></table></div>
+    </div>
+    <div class="card"><h2>🧾 Журнал змін</h2><div class="tw"><table id="tblNormLog"></table></div></div>
+  </section>
+
   <section class="tab" id="t-method">
     <div class="card">
       <h2>🧮 Формули, які використовує борд</h2>
@@ -673,17 +683,46 @@ dialog#askDlg::backdrop{background:rgba(15,20,30,.45)}
 <dialog id="impDlg" aria-labelledby="impTitle"><div id="impBody"></div></dialog>
 <dialog id="askDlg"><div id="askBody"></div></dialog>
 <script type="application/json" id="boardData">null</script>
+<script type="application/json" id="boardNorms">null</script>
 
 <script>
 "use strict";
-const MZP = 8647, ESV_MIN = 1902.34, PDFO = 0.18, VZ = 0.05, NET_K = 1 - PDFO - VZ, VAT = 0.20;
+let MZP = 8647, ESV_MIN = 1902.34, PDFO = 0.18, VZ = 0.05, NET_K = 1 - PDFO - VZ, VAT = 0.20;
+/* Нормативи і ринкові ціни з джерелами: одне місце для оновлення (вручну або щотижневою перевіркою Claude) */
+const NORM_META = {
+  fuel:["Середня ціна дизпалива на АЗС (з ПДВ)","грн/л","Ціна в усіх авто з позначкою «з нормативу»"],
+  mzp:["Мінімальна заробітна плата","грн/міс","Мінімальна база ЄСВ і перевірка «брутто не нижче МЗП»"],
+  esv:["ЄСВ роботодавця","%","Ставка в усіх водіїв з позначкою «з нормативу»"],
+  pdfo:["ПДФО","%","Розрахунок зарплати «на руки ↔ брутто»"],
+  vz:["Військовий збір","%","Розрахунок зарплати «на руки ↔ брутто»"],
+  vat:["ПДВ","%","Ціни без ПДВ для платника й ціна з ПДВ для клієнта"],
+  infl:["Прогноз інфляції НБУ на наступний рік","%","Подорожчання нових авто в плані оновлення парку"]
+};
+const NORMS0 = {updated:"2026-12-04", items:{
+  fuel:{v:94.64, d:"2026-12-02", days:14, src:"znaj.org", url:"https://znaj.org/cziny-na-palne/"},
+  mzp:{v:8647, d:"2026-12-04", days:180, src:"dtkt.ua", url:"https://news.dtkt.ua/state/laws-and-regulations/103155-iakimi-budut-minimalna-zarplata-i-prozitkovii-minimum-u-2026-roci-a-takoz-insi-vazlivi-pokazniki"},
+  esv:{v:22, d:"2026-12-04", days:365, src:"dtkt.ua", url:"https://news.dtkt.ua/labor/compensation/106132-opodatkuvannia-zarplati-u-2026-roci-pravila-rozraxunku-pdfo-vz-ta-jesv-na-konkretnix-prikladax-vid-redakciyi"},
+  pdfo:{v:18, d:"2026-12-04", days:365, src:"dtkt.ua", url:"https://news.dtkt.ua/labor/compensation/106132-opodatkuvannia-zarplati-u-2026-roci-pravila-rozraxunku-pdfo-vz-ta-jesv-na-konkretnix-prikladax-vid-redakciyi"},
+  vz:{v:5, d:"2026-12-04", days:365, src:"dtkt.ua", url:"https://news.dtkt.ua/labor/compensation/106132-opodatkuvannia-zarplati-u-2026-roci-pravila-rozraxunku-pdfo-vz-ta-jesv-na-konkretnix-prikladax-vid-redakciyi"},
+  vat:{v:20, d:"2026-12-04", days:365, src:"Податковий кодекс", url:"https://zakon.rada.gov.ua/laws/show/2755-17"},
+  infl:{v:7.3, d:"2026-10-29", days:120, src:"НБУ, прогноз жовтня 2026 (dtkt.ua)", url:"https://news.dtkt.ua/finance/bank-system/116224-infliaciia-v-ukrayini-u-2026-roci-siagne-125-nbu-opriliudniv-prognoz-ekonomiki-do-2028-roku"}
+}, log:[]};
+function mergeNorms(base, ...more){ const n = clone(base); more.filter(Boolean).forEach(m=>{ if(m.items) Object.entries(m.items).forEach(([k,it])=>{ if(n.items[k]) Object.assign(n.items[k], it); }); if(Array.isArray(m.log)) n.log = m.log.slice(-100); if(m.updated) n.updated = m.updated; }); return n; }
+function applyNorms(s){
+  const N = s.norms.items;
+  MZP = +N.mzp.v || MZP; PDFO = (+N.pdfo.v||0)/100; VZ = (+N.vz.v||0)/100; NET_K = 1 - PDFO - VZ; VAT = (+N.vat.v||0)/100; ESV_MIN = MZP*(+N.esv.v||0)/100;
+  const one = d => { if(!d) return; if(d.veh && d.veh.fuel_follow!==false) d.veh.fuel_price = +N.fuel.v; if(d.driver && d.driver.esv_follow!==false) d.driver.esv_pct = +N.esv.v; };
+  (s.fleet||[]).forEach(e=>one(e.data)); one(s);
+  if(s.renew && s.renew.growth_follow!==false) s.renew.growth_pct = +N.infl.v;
+}
 const LS_KEY = "deliveryCostBoard.v3", LS_V2 = "deliveryCostBoard.v2", LS_OLD = "deliveryCostBoard.v1";
 /* Спільний режим: якщо в сторінку вбудовано дані (опублікований борд на claude.ai), усі бачать ці дані,
    зміни зберігаються як чернетка в браузері, доки людина з правом редагування не натисне «Зберегти для всіх». */
 const SEED = (()=>{ try{ return JSON.parse((document.getElementById("boardData")||{}).textContent || "null"); }catch(e){ return null; } })();
 const SHARED = !!(SEED && SEED.state);
+const NORMS_SEED = (()=>{ try{ return JSON.parse((document.getElementById("boardNorms")||{}).textContent || "null"); }catch(e){ return null; } })();
 const LS_DRAFT = "deliveryCostBoard.shared.draft";
-const SHARED_KEYS = ["fleet","drivers","sheet","grid","cfg","renew","trip","clause","defer","be","checks"];
+const SHARED_KEYS = ["fleet","drivers","sheet","grid","cfg","renew","trip","clause","defer","be","checks","norms"];
 const stateKey = s => JSON.stringify(SHARED_KEYS.map(k=>s[k]));
 let BASEKEY = "";
 const PER_VEH = ["preset","card","veh","ins","fx","rep","driver","ops","route","log"];
@@ -817,6 +856,7 @@ const F_L = [
   {k:"veh.corr_winter",l:"Надбавка: зима",u:"%"},
   {k:"veh.corr_city",l:"Надбавка: місто / пробки",u:"%"},
   {k:"veh.fuel_price",l:"Ціна пального на АЗС (з ПДВ)",u:"грн/л"},
+  {k:"veh.fuel_follow",l:"Ціна з нормативу (оновлюється разом із «Нормативами і цінами»)",t:"chk"},
   {k:"veh.adblue_pct",l:"AdBlue від витрати пального",u:"%",h:"Лише для дизелів із SCR"},
   {k:"veh.adblue_price",l:"Ціна AdBlue",u:"грн/л"},
   {k:"veh.tire_set_cost",l:"Комплект шин (покупка)",u:"грн",h:"Шиномонтаж і зберігання — у блоці «Ремонт і ТО»"},
@@ -837,6 +877,7 @@ const F_L = [
   {k:"driver.salary",l:s=>isNet(s.driver.salary_type)?"Ставка на руки":"Оклад / ставка брутто",u:s=>isDay(s.driver.salary_type)?"грн/день":"грн/міс",show:s=>!isGrade(s)},
   {k:"driver.bonus",l:s=>isNet(s.driver.salary_type)?"Премії, доплати на руки":"Премії, доплати (брутто)",u:"грн/міс",show:s=>!isGrade(s)},
   {k:"driver.esv_pct",l:"ЄСВ роботодавця",u:"%"},
+  {k:"driver.esv_follow",l:"Ставка ЄСВ з нормативу",t:"chk"},
   {k:"driver.per_diem",l:"Добові",u:"грн/день"},
   {k:"driver.per_diem_days",l:"Днів відряджень на місяць",u:"днів",h:"Для місячного розрахунку. У рейсі добові рахуються за днями рейсу."},
   {k:"driver.work_days",l:"Робочих днів на місяць",u:"днів"},
@@ -1172,7 +1213,7 @@ function load(){
     else { const v2 = localStorage.getItem(LS_V2) || localStorage.getItem(LS_OLD); if(v2) s = migrateV1(JSON.parse(v2)); }
     if(s && PRESETS[s.preset]) return normalize(s);
   }catch(e){}
-  return defaults("van");
+  return normalize(defaults("van"));
 }
 function normalize(s){
   s = ensureFleet(migrateV1(s));
@@ -1180,6 +1221,9 @@ function normalize(s){
   base.fleet = s.fleet.map(e=>({uid:e.uid||newUid(), data: mergeVeh(migrateV1(Object.assign({},e.data)))}));
   if(!base.fleet.find(e=>e.uid===s.active)) base.active = base.fleet[0].uid; else base.active = s.active;
   Object.assign(base, clone(base.fleet.find(e=>e.uid===base.active).data));
+  const ns = (s.norms && s.norms.updated) ? s.norms : null;
+  base.norms = mergeNorms(NORMS0, ns, (NORMS_SEED && (!ns || (NORMS_SEED.updated||"") >= (ns.updated||""))) ? NORMS_SEED : null);
+  applyNorms(base);
   return base;
 }
 function syncActive(){ if(!S || !S.fleet) return; const e = S.fleet.find(x=>x.uid===S.active); if(e) e.data = pickVeh(S); }
@@ -2528,6 +2572,7 @@ function render(){
   const c = calc(S), t = calcTrip(S,c), r = calcRoute(S,c);
   renderFleet(c);
   renderRenew(c);
+  renderNorms();
   renderFact();
   renderSheet();
   const vatK = S.ops.vat_payer ? 1+VAT : 1, m = S.ops.margin_pct/100;
@@ -2690,8 +2735,13 @@ function onInput(e){
   else if(el.tagName==="SELECT" || el.dataset.type==="text") v = el.value;
   else if(el.dataset.opt && el.value.trim()==="") v = "";
   else v = num(el.value);
+  if(k==="veh.fuel_price") S.veh.fuel_follow = false;
+  if(k==="driver.esv_pct") S.driver.esv_follow = false;
+  if(k==="renew.growth_pct") S.renew.growth_follow = false;
   if(k==="card.vin"){ v = normVin(v); if(el.value!==v){ const pos = el.selectionStart; el.value = v; try{ el.setSelectionRange(pos,pos); }catch(_){} } }
   set(S,k,v);
+  if((k==="veh.fuel_follow"||k==="driver.esv_follow") && v){ applyNorms(S); renderFields(); }
+  if(/^(veh\.fuel_price|driver\.esv_pct)$/.test(k)) document.querySelectorAll(`[data-k="${k==="veh.fuel_price"?"veh.fuel_follow":"driver.esv_follow"}"]`).forEach(o=>o.checked=false);
   document.querySelectorAll(`[data-k="${k}"]`).forEach(o=>{ if(o!==el){ if(o.type==="checkbox") o.checked=v; else if(o.tagName!=="SELECT"&&o.dataset.type!=="text") o.value=String(v).replace(".", ","); else o.value=v; }});
   save();
   if(el.dataset.rerender && e.type==="change"){ renderFields(); }
@@ -2711,7 +2761,7 @@ const SECTIONS = [
   {id:"park", l:"🚗 Автопарк", tabs:[["fleet","Зведена таблиця"],["card","Картка авто"],["renew","Вартість і оновлення"],["drivers","Водії"]]},
   {id:"acct", l:"📒 Облік", tabs:[["sheet","Табель"],["fact","Журнал факту"]]},
   {id:"price", l:"💰 Ціна і собівартість", tabs:[["overview","Огляд"],["trip","Рейс"],["route","Розвізний маршрут"],["quote","Оголошення ціни"],["sens","Чутливість"]]},
-  {id:"ref", l:"📚 Довідка", tabs:[["method","Методика і джерела"],["soft","Програми і форуми"]]}
+  {id:"ref", l:"📚 Довідка", tabs:[["norms","Нормативи і ціни"],["method","Методика і джерела"],["soft","Програми і форуми"]]}
 ];
 // вкладки картки авто: віртуальна назва → фізична секція
 const CARD_VIEWS = [["card","Паспорт","card"],["inputs","Витрати","inputs"],["cardfact","Пробіг і факт","fact"],["cardval","Вартість і оновлення","card"]];
@@ -2852,6 +2902,37 @@ document.getElementById("bCopy").addEventListener("click", ()=>{
 function fallbackCopy(txt,done){ const ta=document.createElement("textarea"); ta.value=txt; document.body.appendChild(ta); ta.select(); try{ document.execCommand("copy"); done(); }catch(e){} ta.remove(); }
 
 /* ---------- старт ---------- */
+/* ---------- нормативи: панель ---------- */
+const daysSince = iso => { if(!/^\d{4}-\d{2}-\d{2}$/.test(iso||"")) return Infinity; const [y,m,d] = iso.split("-").map(Number); return Math.floor((new Date() - new Date(y,m-1,d))/86400000); };
+function renderNorms(){
+  const t = document.getElementById("tblNorms"); if(!t || !S.norms) return;
+  const N = S.norms.items, act = document.activeElement; let stale = 0;
+  if(!t.querySelector("tbody")){
+    t.innerHTML = `<thead><tr><th>Показник</th><th class="n">Значення</th><th>Станом на</th><th>Джерело</th><th>Статус</th></tr></thead><tbody>${Object.keys(NORM_META).map(k=>`<tr data-nk="${k}"><td><b>${esc(NORM_META[k][0])}</b><div class="small muted">${esc(NORM_META[k][2])}</div></td>
+      <td class="n" style="white-space:nowrap"><input type="text" inputmode="decimal" data-nf="v" style="width:92px;text-align:right;font:inherit;padding:5px 7px;border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--ink)"> ${esc(NORM_META[k][1])}</td>
+      <td><input type="date" data-nf="d" style="font:inherit;padding:5px 7px;border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--ink)"></td>
+      <td data-nsrc></td><td data-nst></td></tr>`).join("")}</tbody>`;
+  }
+  t.querySelectorAll("tr[data-nk]").forEach(tr=>{
+    const it = N[tr.dataset.nk], vi = tr.querySelector('[data-nf="v"]'), di = tr.querySelector('[data-nf="d"]');
+    if(vi!==act) vi.value = String(it.v).replace(".",","); if(di!==act) di.value = it.d || "";
+    tr.querySelector("[data-nsrc]").innerHTML = it.url && /^https:\/\//.test(it.url) ? `<a href="${esc(it.url)}" target="_blank" rel="noopener">${esc(it.src||"джерело")}</a>` : esc(it.src||"—");
+    const age = daysSince(it.d), old = age > (it.days||30); if(old) stale++;
+    tr.querySelector("[data-nst]").innerHTML = old ? `<span class="pill warn">⚠️ ${isFinite(age)?age+" дн.":"без дати"} (перевіряти раз на ${it.days} дн.)</span>` : `<span class="pill ok">✅ актуально</span>`;
+  });
+  const L = (S.norms.log||[]).slice().reverse();
+  document.getElementById("tblNormLog").innerHTML = L.length ? `<thead><tr><th>Коли</th><th>Показник</th><th class="n">Було</th><th class="n">Стало</th><th>Хто</th><th>Джерело</th></tr></thead><tbody>${L.map(x=>`<tr><td style="white-space:nowrap">${esc(fmtDT(x.t))}</td><td>${esc((NORM_META[x.k]||[x.k])[0])}</td><td class="n">${esc(String(x.from))}</td><td class="n"><b>${esc(String(x.to))}</b></td><td>${esc(x.by||"")}</td><td>${x.url&&/^https:\/\//.test(x.url)?`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.src||"джерело")}</a>`:esc(x.src||"")}</td></tr>`).join("")}</tbody>` : `<tbody><tr><td class="muted small">Змін ще не було.</td></tr></tbody>`;
+  document.getElementById("normBluf").innerHTML = stale ? `<b>⚠️ Застаріли ${stale} з ${Object.keys(NORM_META).length} показників.</b> Оновіть значення й дату в таблиці або дочекайтеся щотижневої перевірки. Останнє оновлення: ${esc(fmtDate(S.norms.updated))}.` : `<b>✅ Усі нормативи актуальні.</b> Останнє оновлення: ${esc(fmtDate(S.norms.updated))}.`;
+}
+document.getElementById("tblNorms").addEventListener("change", e=>{
+  const el = e.target, tr = el.closest("tr[data-nk]"); if(!tr || !el.dataset.nf) return; e.stopPropagation();
+  const k = tr.dataset.nk, it = S.norms.items[k];
+  if(el.dataset.nf==="v"){ const n = parseFloat(String(el.value).replace(/\s/g,"").replace(",",".")); if(!isFinite(n) || n<0){ el.value = String(it.v).replace(".",","); return; } if(n===+it.v) return; S.norms.log = (S.norms.log||[]).concat([{t:new Date().toISOString(), k, from:it.v, to:n, by:"вручну", src:it.src, url:it.url}]).slice(-100); it.v = n; it.d = todayISO(); }
+  else it.d = el.value;
+  S.norms.updated = todayISO(); applyNorms(S); save(); renderFields(); render();
+});
+document.getElementById("tblNorms").addEventListener("input", e=>{ if(e.target.dataset.nf) e.stopPropagation(); });
+
 /* ---------- спільний борд: панель і збереження для всіх ---------- */
 const claudeUse = n => (window.claude && typeof window.claude.use==="function") ? Promise.resolve(window.claude.use(n)).catch(()=>null) : Promise.resolve(null);
 let PUBLISHING = false;
@@ -2876,7 +2957,8 @@ async function publishShared(){
     if(!src) throw {code:"nosource"};
     syncActive();
     const json = JSON.stringify({rev: Date.now(), savedAt: new Date().toISOString(), state: S}).replace(/</g, "\\u003c");
-    const html = src.replace(/(<script type="application\/json" id="boardData">)[\s\S]*?(<\/script>)/, (m,a,b)=>a+json+b);
+    const nj = JSON.stringify(S.norms).replace(/</g, "\\u003c");
+    const html = src.replace(/(<script type="application\/json" id="boardData">)[\s\S]*?(<\/script>)/, (m,a,b)=>a+json+b).replace(/(<script type="application\/json" id="boardNorms">)[\s\S]*?(<\/script>)/, (m,a,b)=>a+nj+b);
     await art.publish(html);
     try{ localStorage.removeItem(LS_DRAFT); }catch(_){}
     msg = "✅ Збережено для всіх. Сторінка оновиться.";
@@ -2898,7 +2980,7 @@ document.getElementById("shareBar").addEventListener("click", e=>{
 window.addEventListener("beforeunload", e=>{ if(SHARED && S && stateKey(S)!==BASEKEY && !PUBLISHING){ e.preventDefault(); e.returnValue = ""; } });
 S = load();
 renderFields(); renderChecks(); render(); renderShareBar();
-const TABS = {overview:1,fleet:1,card:1,cardfact:1,cardval:1,drivers:1,renew:1,fact:1,sheet:1,inputs:1,trip:1,route:1,quote:1,sens:1,soft:1,method:1};
+const TABS = {norms:1,overview:1,fleet:1,card:1,cardfact:1,cardval:1,drivers:1,renew:1,fact:1,sheet:1,inputs:1,trip:1,route:1,quote:1,sens:1,soft:1,method:1};
 const h0 = (location.hash||"#fleet").slice(1);
 setTab(h0 in TABS ? h0 : "fleet");
 
