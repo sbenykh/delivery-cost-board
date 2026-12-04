@@ -685,7 +685,7 @@ let BASEKEY = "";
 const PER_VEH = ["preset","card","veh","ins","fx","rep","driver","ops","route","log"];
 const LOG0 = {sel:"", months:{}};
 const MONTH0 = {odo_start:"",odo_end:"",fuel_l:"",fuel_uah:"",rep_uah:"",tires_uah:"",ins_uah:"",fx_uah:"",perdiem_uah:"",other_uah:"",hours:"",points:"",parcels:"",driver_net:"",note:""};
-const CARD0 = {id:"",plate:"",make:"",model:"",modification:"",year:0,vin:"",body:"van",category:"B",gvw_t:0,volume_m3:0,pallets:0,dims:"",
+const CARD0 = {id:"",plate:"",make:"",model:"",modification:"",trim:"",year:0,vin:"",body:"van",category:"B",gvw_t:0,volume_m3:0,pallets:0,dims:"",
   fuel:"diesel",engine_l:0,power_hp:0,euro:"",norm_l100:0,tank_l:0,own:"own",buy_date:"",lessor:"",lease_end:"",
   start_date:"",start_km:0,cur_date:"",cur_km:0,next_service_km:0,day_limit_km:0,osago_to:"",kasko_to:"",gc_to:"",inspect_to:"",tacho_to:"",
   tires_size:"",tires_season:"summer",tires_date:"",status:"active",driver_name:"",branch:"",gps_id:"",equipment:"",notes:"",inv_no:""};
@@ -974,11 +974,12 @@ const DOCS = [["card.osago_to","ОСЦПВ"],["card.kasko_to","КАСКО"],["ca
 const CARD_GROUPS = [
  {id:"cId", title:"🪪 Ідентифікація", fields:[
   {k:"card.vin",l:"VIN (артикул)",t:"text",h:"Головний ідентифікатор авто: держномер може змінитися, VIN — ні. 17 символів: латинські літери (крім I, O, Q) і цифри"},
-  {k:"card.id",l:"Внутрішній ID",t:"ro",h:"Присвоюється автоматично й не змінюється. Для авто з обліку — інвентарний №"},
+  {k:"card.id",l:"Внутрішній ID",t:"ro",h:"Присвоюється автоматично у форматі CAR-001 і не змінюється. Інвентарний № з обліку — в розділі «Вартість і амортизація»"},
   {k:"card.plate",l:"Держномер",t:"text"},
   {k:"card.make",l:"Марка",t:"text"},
   {k:"card.model",l:"Модель",t:"text"},
-  {k:"card.modification",l:"Модифікація / комплектація",t:"text"},
+  {k:"card.modification",l:"Модифікація",t:"text",h:"Наприклад L1, Cargo, Van, TFG"},
+  {k:"card.trim",l:"Комплектація",t:"text",h:"Наприклад Comfort 1,5 М/Т"},
   {k:"card.year",l:"Рік випуску",u:"рік"},
   {k:"veh.name",l:"Назва в розрахунках",t:"text"}
  ], out:"vin"},
@@ -1127,7 +1128,7 @@ function pickVeh(s){ const d={}; PER_VEH.forEach(k=>d[k]=clone(s[k])); return d;
 function defaults(p){
   const d = clone(PRESETS[p]); d.preset = p; d.checks = {}; d.open = {cId:true,cKm:true};
   d.drivers = {}; d.sheet = {}; d.sheetSel = ""; d.cfg = {tol_pct:1, tol_km:5}; d.renew = clone(RENEW0);
-  d.card.id = "AV-001"; d.card.start_date = todayISO(); d.card.cur_date = todayISO();
+  d.card.id = "CAR-001"; d.card.start_date = todayISO(); d.card.cur_date = todayISO();
   const uid = newUid(); d.fleet = [{uid, data: pickVeh(d)}]; d.active = uid;
   return d;
 }
@@ -1148,7 +1149,7 @@ function mergeVeh(data){
 function ensureFleet(s){
   if(!Array.isArray(s.fleet) || !s.fleet.length){
     s.card = Object.assign(clone(CARD0), s.card||{});
-    if(!s.card.id) s.card.id = "AV-001";
+    if(!s.card.id) s.card.id = "CAR-001";
     if(!s.card.start_date) s.card.start_date = todayISO();
     const uid = newUid(); s.fleet = [{uid, data: pickVeh(Object.assign({}, s))}]; s.active = uid;
   }
@@ -1184,7 +1185,7 @@ function loadVehicle(uid){
   S.active = uid; Object.assign(S, clone(e.data));
   save(); renderFields(); render();
 }
-function nextId(){ const nums = S.fleet.map(e=>{ const m=/^AV-(\d+)$/i.exec(((e.data.card&&e.data.card.id)||"").trim()); return m?+m[1]:0; }); return "AV-"+String(Math.max(0,...nums)+1).padStart(3,"0"); }
+function nextId(){ const nums = S.fleet.map(e=>{ const m=/^(?:CAR|AV)-(\d+)$/i.exec((((e.uid===S.active?S:e.data).card||{}).id||"").trim()); return m?+m[1]:0; }); return "CAR-"+String(Math.max(0,...nums)+1).padStart(3,"0"); }
 function addVehicle(p){
   syncActive();
   const d = vehDefaults(p); d.card.id = nextId(); d.card.start_date = todayISO(); d.card.cur_date = todayISO();
@@ -1991,7 +1992,7 @@ function vinCheck(vin, uid){
   if(dup) return {cls:"bad", txt:`такий VIN уже є: ${vehLabel(dup.uid===S.active ? S : dup.data)}`};
   return {cls:"ok", txt:"VIN правильного формату"};
 }
-const vehLabel = s => [normVin(s.card.vin) || "без VIN", s.card.plate, [s.card.make,s.card.model].filter(Boolean).join(" ") || s.veh.name].filter(Boolean).join(" · ");
+const vehLabel = s => [normVin(s.card.vin) || "без VIN", s.card.plate, [s.card.make,s.card.model,s.card.modification].filter(Boolean).join(" ") || s.veh.name].filter(Boolean).join(" · ");
 const vinCell = (cd) => `${cd.vin?`<b style="font-variant-numeric:tabular-nums;letter-spacing:.02em">${esc(normVin(cd.vin))}</b>`:'<span class="pill warn">без VIN</span>'}<div class="small muted">ID ${esc(cd.id||"—")}</div>`;
 function renderFleet(c){
   syncActive();
@@ -2144,7 +2145,7 @@ function renderVal(){
 
 /* ---------- оновлення парку: вкладка ---------- */
 const f0 = x => fmt(x,0);
-const renewName = d => [d.card.make, d.card.model].filter(Boolean).join(" ") || d.veh.name || "";
+const renewName = d => [d.card.make, d.card.model, d.card.modification].filter(Boolean).join(" ") || d.veh.name || "";
 const modelKey = d => renewName(d).toLowerCase().replace(/\s+/g," ").trim();
 function renRowOut(x){
   const ri = x.ri;
@@ -2339,8 +2340,8 @@ function parseVehDesc(desc){
   rest = rest.replace(/(^|[\s,])(\d{2}-\d{6}|\d{5})(?=$|[\s,])/, (_,a,x)=>{ inv = x; return a+" "; });
   rest = rest.replace(/автомобіль/gi," ").replace(/\s+/g," ").trim();
   const name = rest.split(/,(?=\s|$)/)[0].replace(/^[\s,]+|[\s,]+$/g,"").trim();
-  const tok = name.split(" ");
-  return {plate, inv, vin, name, make: tok[0]||"", model: tok.slice(1).join(" ")};
+  const tok = name.replace(/\bFiorini\b/gi,"Fiorino").split(" ");
+  return {plate, inv, vin, name: tok.join(" "), make: tok[0]||"", model: tok[1]||"", modification: tok.slice(2).join(" ")};
 }
 function parseFleetGrid(g){
   const at = (r,c) => g.cells.get(r+","+c), isNum = x => typeof x==="number" && isFinite(x);
@@ -2479,12 +2480,14 @@ function renderImp(){
 function applyImport(){
   const rows = IMP.rows.filter(r=>r.sel && !r.dup); if(!rows.length) return;
   syncActive();
+  let del = false;
+  if(IMP.delDemo && IMP.demoUid){ S.fleet = S.fleet.filter(e=>e.uid!==IMP.demoUid); Object.values(S.sheet||{}).forEach(mo=>{ delete mo[IMP.demoUid]; }); del = true; }
   const date = IMP.date || todayISO(); let added = 0, upd = 0, first = "";
   rows.forEach(r=>{
     let e = findMatch(r); const liq = r.full ? Math.max(0, r.res) : 0, grp = r.group==="Без підрозділу" ? "" : r.group;
     if(!e){
       const d = vehDefaults("empty");
-      Object.assign(d.card, {id: r.inv || nextId(), inv_no: r.inv, plate: r.plate, make: r.make, model: r.model, vin: r.vin, branch: grp, notes: "З обліку: "+r.desc, body:"", fuel:"", own:"", start_date: todayISO(), cur_date: todayISO()});
+      Object.assign(d.card, {id: nextId(), inv_no: r.inv, plate: r.plate, make: r.make, model: r.model, modification: r.modification, vin: r.vin, branch: grp, notes: "З обліку: "+r.desc, body:"", fuel:"", own:"", start_date: todayISO(), cur_date: todayISO()});
       Object.assign(d.veh, {name: r.name || r.plate, price: r.cost, dep_method:"years", life_years:5, residual_pct:0, book_on:true, acc_dep:r.dep, acc_date:date, liq_uah:liq});
       e = {uid:newUid(), data:d}; S.fleet.push(e); added++;
     } else {
@@ -2495,8 +2498,6 @@ function applyImport(){
     }
     if(!first) first = e.uid;
   });
-  let del = false;
-  if(IMP.delDemo && IMP.demoUid && S.fleet.length>1){ S.fleet = S.fleet.filter(e=>e.uid!==IMP.demoUid); Object.values(S.sheet||{}).forEach(mo=>{ delete mo[IMP.demoUid]; }); del = true; }
   if(!S.fleet.find(e=>e.uid===S.active)) S.active = first || S.fleet[0].uid;
   Object.assign(S, clone(S.fleet.find(e=>e.uid===S.active).data));
   LAST_IMPORT = {file:IMP.file, added, upd, del, date};
