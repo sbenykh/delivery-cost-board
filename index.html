@@ -276,6 +276,25 @@ dialog#askDlg::backdrop{background:rgba(15,20,30,.45)}
     </div>
   </section>
 
+  <section class="tab" id="t-branches">
+    <div class="bluf" id="brBluf"></div>
+    <div class="card">
+      <div class="blk-h"><h2>📍 Собівартість по філіях</h2><div class="blk-btns" style="align-items:center">
+        <label class="small">Місяць <input type="month" id="brMonth" class="btn"></label>
+        <label class="small">Філії <input type="text" id="brList" class="btn" style="width:150px" title="Через кому"></label></div></div>
+      <p class="small muted" style="margin:4px 0 8px">Витрати кожного авто діляться між філіями пропорційно дням закріплення в місяці. Приклад: авто 10 днів у UJ4 і 20 днів в UJ6 → ⅓ витрат іде на UJ4, ⅔ на UJ6. «План» — розрахунок з картки авто; «Факт» — з журналу факту за цей місяць, якщо він заповнений.</p>
+      <div class="tw"><table id="tblBr"></table></div>
+    </div>
+    <div class="card">
+      <div class="blk-h"><h2>🔁 Закріплення авто за філіями</h2><div class="blk-btns" style="align-items:center">
+        <input type="date" id="brDate" class="btn" aria-label="Дата перезакріплення">
+        <select id="brTo" class="btn" aria-label="Нова філія"></select>
+        <button type="button" class="primary" data-act="brmove">🔁 Перезакріпити вибрані</button></div></div>
+      <p class="small muted" style="margin:4px 0 8px">Позначте авто, вкажіть дату, з якої діє нове закріплення, і філію. Повна історія — у картці авто («Паспорт → 👤 Закріплення і статус»).</p>
+      <div class="tw"><table id="tblBrCars"></table></div>
+    </div>
+  </section>
+
   <!-- ТАБЕЛЬ -->
   <section class="tab" id="t-card">
     <div class="card" id="cardWrap">
@@ -759,7 +778,7 @@ const MONTH0 = {odo_start:"",odo_end:"",fuel_l:"",fuel_uah:"",rep_uah:"",tires_u
 const CARD0 = {id:"",plate:"",make:"",model:"",modification:"",trim:"",year:0,vin:"",body:"van",category:"B",gvw_t:0,volume_m3:0,pallets:0,dims:"",
   fuel:"diesel",engine_l:0,power_hp:0,euro:"",norm_l100:0,tank_l:0,own:"own",buy_date:"",lessor:"",lease_end:"",
   start_date:"",start_km:0,cur_date:"",cur_km:0,next_service_km:0,day_limit_km:0,osago_to:"",kasko_to:"",gc_to:"",inspect_to:"",tacho_to:"",
-  tires_size:"",tires_season:"summer",tires_date:"",status:"active",driver_name:"",branch:"",gps_id:"",equipment:"",notes:"",inv_no:"",tires_log:[],tsvc:[]};
+  tires_size:"",tires_season:"summer",tires_date:"",status:"active",driver_name:"",branch:"",gps_id:"",equipment:"",notes:"",inv_no:"",tires_log:[],tsvc:[],loc_hist:[]};
 const VEH_BOOK0 = {tire_mode:"one",ts_cost:0,ts_life:0,tw_cost:0,tw_life:0,tire_w_from:11,tire_w_to:3,book_on:false,acc_dep:0,acc_date:"",liq_uah:0,renew_price:0,renew_year:"",renew_skip:false};
 // Оновлення парку (спільні правила). growth_pct = прогноз інфляції НБУ на 2027 р. (Інфляційний звіт, жовтень 2026)
 const RENEW0 = {cycle_years:7, km_limit:0, resale_pct:0, growth_pct:7.3, fin:"cash", adv_pct:0, deposit_pct:0, fund_uah:0, cost_mode:"book"};
@@ -1126,9 +1145,9 @@ const CARD_GROUPS = [
  {id:"cAssign", title:"👤 Закріплення і статус", fields:[
   {k:"card.status",l:"Статус",t:"select",o:STATUS},
   {k:"card.driver_name",l:"Закріплений водій",t:"text"},
-  {k:"card.branch",l:"Філія / підрозділ",t:"text"},
+  {k:"card.branch",l:"Підрозділ (з обліку)",t:"text",h:"Підрозділ з бухгалтерського звіту. Філію для собівартості задайте в історії нижче"},
   {k:"card.gps_id",l:"ID GPS-трекера",t:"text"}
- ]},
+ ], out:"loc"},
  {id:"cNotes", title:"🧰 Обладнання і примітки", fields:[
   {k:"card.equipment",l:"Додаткове обладнання",t:"text",h:"гідроборт, холодильна установка, стелажі…"},
   {k:"card.notes",l:"Примітки",t:"text"}
@@ -1851,6 +1870,51 @@ function factKm(s, key){
   const end = isSet(m.odo_end) ? +m.odo_end : NaN;
   return {start, end, km: isFinite(end) && end>=start ? end-start : NaN};
 }
+/* ---------- філії: історія закріплення ---------- */
+const BRANCHES0 = ["UJ4","UJ6","UR2"];
+const branchList = () => { const L = (S && S.cfg && Array.isArray(S.cfg.branches) && S.cfg.branches.length) ? S.cfg.branches : BRANCHES0; return L; };
+const locSorted = card => (card.loc_hist||[]).filter(x=>x && x.d && x.br).slice().sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
+function locAt(card, iso){ let br = ""; for(const x of locSorted(card)){ if(x.d<=iso) br = x.br; else break; } return br; }
+function locDays(card, ym){ const [y,m] = ym.split("-").map(Number), N = new Date(y, m, 0).getDate(), out = {};
+  for(let d=1; d<=N; d++){ const iso = `${ym}-${String(d).padStart(2,"0")}`, br = locAt(card, iso) || ""; out[br] = (out[br]||0)+1; }
+  return {N, days: out}; }
+function branchReport(ym){
+  syncActive(); const R = {}, cars = [], N0 = locDays({}, ym).N;
+  const add = (br, k, v) => { const r = R[br] = R[br] || {carDays:0, plan:0, km:0, fact:0, fkm:0, nf:0}; r[k] += v; };
+  S.fleet.forEach(e=>{ const st = e.uid===S.active ? S : Object.assign(clone(S), clone(e.data)); if(st.card.status==="sold") return;
+    const cc = calc(st), f = calcFact(st, ym), L = locDays(st.card, ym);
+    Object.entries(L.days).forEach(([br,dd])=>{ const sh = dd/L.N; add(br,"carDays",dd); add(br,"plan",(isFinite(cc.total)?cc.total:0)*sh); add(br,"km",(st.ops.km_month||0)*sh);
+      if(f && f.ok){ add(br,"fact",f.totFact*sh); add(br,"fkm",f.km*sh); add(br,"nf",sh); } });
+    cars.push({uid:e.uid, st, L, cur: locAt(st.card, todayISO()), cc}); });
+  return {R, cars, N:N0}; }
+function locOutHTML(s){ const L = s.card.loc_hist||[], cur = locAt(s.card, todayISO()), BL = branchList();
+  let h = `<p class="small">📍 Зараз закріплено за: ${cur?`<b>${esc(cur)}</b>`:'<span class="pill warn">не закріплено</span>'}. Кожен запис діє з указаної дати до наступного; витрати авто діляться між філіями за днями. <a href="#" data-goto="branches">Собівартість по філіях →</a></p>`;
+  h += `<div class="tw"><table class="drvtbl"><thead><tr><th>Діє з</th><th>Філія</th><th>Примітка</th><th></th></tr></thead><tbody>${L.map((x,i)=>{ const P = `card.loc_hist.${i}.`, opts = BL.includes(x.br)||!x.br ? BL : BL.concat([x.br]); return `<tr>
+    <td><input type="date" data-type="text" data-k="${P}d" value="${esc(x.d||"")}"></td>
+    <td><select data-k="${P}br" data-rerender="1">${opts.map(b=>`<option value="${esc(b)}" ${x.br===b?"selected":""}>${esc(b)}</option>`).join("")}</select></td>
+    <td><input type="text" data-type="text" data-k="${P}note" value="${esc(x.note||"")}"></td>
+    <td><button type="button" data-act="locdel" data-i="${i}" title="Видалити">🗑️</button></td></tr>`; }).join("") || `<tr><td colspan="4" class="muted small">Історії ще немає — додайте перше закріплення.</td></tr>`}</tbody></table></div>
+    <div style="margin-top:6px"><button type="button" class="primary" data-act="locadd">🔁 Перезакріпити / додати запис</button></div>`;
+  return h; }
+function renderBranches(){
+  const mi = document.getElementById("brMonth"); if(!mi.value) mi.value = thisMonth();
+  const li = document.getElementById("brList"); if(document.activeElement!==li) li.value = branchList().join(", ");
+  const di = document.getElementById("brDate"); if(!di.value) di.value = todayISO();
+  const to = document.getElementById("brTo"), tOpts = branchList().map(b=>`<option value="${esc(b)}">${esc(b)}</option>`).join(""); if(to.innerHTML!==tOpts && document.activeElement!==to) to.innerHTML = tOpts;
+  if(CUR_TAB!=="branches") return;
+  const ym = mi.value || thisMonth(), {R, cars, N} = branchReport(ym);
+  const keys = branchList().filter(b=>R[b]).concat(Object.keys(R).filter(b=>b && !branchList().includes(b))).concat(R[""]?[""]:[]);
+  const T = {carDays:0, plan:0, km:0, fact:0, fkm:0};
+  const rows = keys.map(b=>{ const r = R[b]; Object.keys(T).forEach(k=>T[k]+=r[k]);
+    return `<tr${b?"":' class="off"'}><td><b>${b?esc(b):"⚠️ Не закріплено"}</b></td><td class="n">${fmt(r.carDays/N,1)}</td><td class="n">${fmt(r.carDays,0)}</td><td class="n">${fmt(r.km,0)}</td><td class="n">${uah(r.plan)}</td><td class="n">${fmt(r.km>0?r.plan/r.km:NaN)}</td><td class="n">${r.fkm>0?fmt(r.fkm,0):"—"}</td><td class="n">${r.fkm>0?uah(r.fact):"—"}</td><td class="n">${r.fkm>0?fmt(r.fact/r.fkm):"—"}</td></tr>`; }).join("");
+  document.getElementById("tblBr").innerHTML = `<thead><tr><th>Філія</th><th class="n">Авто (в середньому)</th><th class="n">Авто-днів</th><th class="n">План км</th><th class="n">План витрати</th><th class="n">План грн/км</th><th class="n">Факт км</th><th class="n">Факт витрати</th><th class="n">Факт грн/км</th></tr></thead><tbody>${rows}</tbody>
+    <tfoot><tr class="tot"><td>Разом</td><td class="n">${fmt(T.carDays/N,1)}</td><td class="n">${fmt(T.carDays,0)}</td><td class="n">${fmt(T.km,0)}</td><td class="n">${uah(T.plan)}</td><td class="n">${fmt(T.km>0?T.plan/T.km:NaN)}</td><td class="n">${T.fkm>0?fmt(T.fkm,0):"—"}</td><td class="n">${T.fkm>0?uah(T.fact):"—"}</td><td class="n">${T.fkm>0?fmt(T.fact/T.fkm):"—"}</td></tr></tfoot>`;
+  const crow = cars.map(x=>{ const split = Object.entries(x.L.days).map(([b,d])=>`${b?esc(b):"—"} ${d} дн.`).join(" · "), moved = Object.keys(x.L.days).length>1;
+    return `<tr><td><input type="checkbox" data-bsel="${x.uid}" aria-label="Вибрати ${esc(x.st.card.plate||"")}"></td><td><a href="#" data-bopen="${x.uid}"><b>${esc(vehLabel(x.st))}</b></a></td><td>${x.cur?`<b>${esc(x.cur)}</b>`:'<span class="pill warn">не закріплено</span>'}</td><td>${split}${moved?' <span class="pill">🔁 перезакріплено</span>':""}</td><td class="n">${uah(x.cc.total)}</td></tr>`; }).join("");
+  document.getElementById("tblBrCars").innerHTML = `<thead><tr><th><input type="checkbox" id="bAll" aria-label="Вибрати всі"></th><th>Авто</th><th>Зараз</th><th>Дні у ${monthName(ym)}</th><th class="n">План витрати/міс</th></tr></thead><tbody>${crow}</tbody>`;
+  const nUn = cars.filter(x=>!x.cur).length, top = keys.filter(b=>b).map(b=>`${esc(b)} — <b>${uah(R[b].plan)}</b>${R[b].km>0?` (${fmt(R[b].plan/R[b].km)} грн/км)`:""}`).join(", "), noKm = cars.filter(x=>!(x.st.ops.km_month>0)).length;
+  document.getElementById("brBluf").innerHTML = `<b>${monthName(ym)}:</b> ${top?`план витрат по філіях: ${top}.`:"жодне авто ще не закріплене за філією."}${noKm?` <span class="pill warn">Без планового пробігу: ${noKm} авто</span> — грн/км для них не рахується, поки не вказано км/міс.`:""}${nUn?` <span class="pill warn">Без філії: ${nUn} авто</span> — позначте їх нижче й натисніть «Перезакріпити вибрані» з датою початку.`:""}`;
+}
 function calcFact(s, key){
   const m = s.log.months[key]; if(!m) return null;
   const fk = factKm(s, key), km = fk.km;
@@ -2189,7 +2253,7 @@ function renderFleet(c){
     return `<tr data-uid="${e.uid}" class="${e.uid===S.active?"hl":""}">
       <td>${vinCell(st.card)}</td><td>${esc(st.card.plate||"—")}</td><td>${esc([st.card.make,st.card.model].filter(Boolean).join(" ")||st.veh.name)}</td>
       <td><span class="pill ${st.card.status==="active"?"ok":st.card.status==="sold"?"":"warn"}">${esc(lbl(STATUS,st.card.status))}</span></td>
-      <td>${esc(st.card.driver_name||"—")}</td>
+      <td>${esc(locAt(st.card, todayISO())||"—")}</td><td>${esc(st.card.driver_name||"—")}</td>
       <td class="n">${isFinite(ki.driven)?fmt(ki.driven,0)+" км":"—"}</td>
       <td class="n">${fmt(st.ops.km_month,0)}</td>
       <td class="n">${fmt(cc.costKm)}</td>
@@ -2197,8 +2261,8 @@ function renderFleet(c){
       <td class="n">${lf?`${fmt(lf.f.kmFact)} <span class="small muted">${monthName(lf.key)}</span>`:"—"}</td>
       <td>${al.length?al.slice(0,2).map(a=>`<span class="pill ${a.cls}">${esc(a.txt)}</span>`).join(" "):'<span class="pill ok">✅ ок</span>'}</td></tr>`;
   }).join("");
-  document.getElementById("tblFleet").innerHTML = `<thead><tr><th>VIN (артикул)</th><th>Держномер</th><th>Марка / модель</th><th>Статус</th><th>Водій</th><th class="n">Пройдено з початку</th><th class="n">км/міс у розрах.</th><th class="n">План грн/км</th><th class="n">Витрати/міс</th><th class="n">Факт грн/км</th><th>Строки</th></tr></thead><tbody>${rows}</tbody>
-    <tfoot><tr class="tot"><td colspan="6">Разом (без проданих)</td><td class="n">${fmt(totKm,0)}</td><td class="n">${fmt(totKm>0?tot/totKm:NaN)}</td><td class="n">${uah(tot)}</td><td></td><td></td></tr></tfoot>`;
+  document.getElementById("tblFleet").innerHTML = `<thead><tr><th>VIN (артикул)</th><th>Держномер</th><th>Марка / модель</th><th>Статус</th><th>Філія</th><th>Водій</th><th class="n">Пройдено з початку</th><th class="n">км/міс у розрах.</th><th class="n">План грн/км</th><th class="n">Витрати/міс</th><th class="n">Факт грн/км</th><th>Строки</th></tr></thead><tbody>${rows}</tbody>
+    <tfoot><tr class="tot"><td colspan="7">Разом (без проданих)</td><td class="n">${fmt(totKm,0)}</td><td class="n">${fmt(totKm>0?tot/totKm:NaN)}</td><td class="n">${uah(tot)}</td><td></td><td></td></tr></tfoot>`;
   const noVin = S.fleet.filter(e=>!normVin((e.uid===S.active ? S : e.data).card.vin)).length;
   document.getElementById("fleetBluf").innerHTML = `<b>Парк:</b> ${S.fleet.length} авто, у роботі ${nAct}.${noVin?` <span class="pill warn">VIN (артикул) не вказано: ${noVin}</span>`:""} Витрати разом <b>${uah(tot)}/міс</b>, середня собівартість <b>${fmt(totKm>0?tot/totKm:NaN)} грн/км</b>. ${allAlerts.length?`⚠️ Потребують уваги: ${allAlerts.slice(0,4).join("; ")}${allAlerts.length>4?"…":""}.`:"✅ Прострочених строків і близького ТО немає."}`;
   // картка
@@ -2237,6 +2301,8 @@ function renderFleet(c){
   });
   const dO = document.querySelector('[data-out="docs"]');
   if(dO) dO.innerHTML = `<table><tbody>${DOCS.filter(([k])=>!(k==="card.lease_end"&&cd.own==="own")).map(([k,l])=>{ const st=docStatus(get(S,k)); return `<tr><td>${l}</td><td class="n"><span class="pill ${st.cls}">${st.txt}</span></td></tr>`; }).join("")}</tbody></table><p class="small muted">Попередження вмикається за 30 днів до кінця строку.</p>`;
+  const loo = document.querySelector('[data-out="loc"]');
+  if(loo) loo.innerHTML = locOutHTML(S);
   const tio = document.querySelector('[data-out="tires"]');
   if(tio) tio.innerHTML = tiresOutHTML(S, c);
   const vio = document.querySelector('[data-out="vin"]');
@@ -2736,6 +2802,7 @@ function render(){
   renderRenew(c);
   renderNorms();
   renderTires();
+  renderBranches();
   renderFact();
   renderSheet();
   const vatK = S.ops.vat_payer ? 1+VAT : 1, m = S.ops.margin_pct/100;
@@ -2921,7 +2988,7 @@ document.addEventListener("click", e=>{
 });
 
 const SECTIONS = [
-  {id:"park", l:"🚗 Автопарк", tabs:[["fleet","Зведена таблиця"],["card","Картка авто"],["tires","Шини"],["renew","Вартість і оновлення"],["drivers","Водії"]]},
+  {id:"park", l:"🚗 Автопарк", tabs:[["fleet","Зведена таблиця"],["card","Картка авто"],["branches","Філії"],["tires","Шини"],["renew","Вартість і оновлення"],["drivers","Водії"]]},
   {id:"acct", l:"📒 Облік", tabs:[["sheet","Табель"],["fact","Журнал факту"]]},
   {id:"price", l:"💰 Ціна і собівартість", tabs:[["overview","Огляд"],["trip","Рейс"],["route","Розвізний маршрут"],["quote","Оголошення ціни"],["sens","Чутливість"]]},
   {id:"ref", l:"📚 Довідка", tabs:[["norms","Нормативи і ціни"],["method","Методика і джерела"],["soft","Програми і форуми"]]}
@@ -2943,6 +3010,7 @@ function setTab(name){
   document.body.classList.toggle("cv-val", name==="cardval");
   document.body.classList.toggle("cv-pass", name==="card");
   document.querySelectorAll("section.tab").forEach(s=>s.classList.toggle("on", s.id==="t-"+phys));
+  if(name==="branches") try{ renderBranches(); }catch(_){}
   try{ history.replaceState(null,"","#"+name); }catch(e){}
 }
 document.getElementById("tabs").addEventListener("click", e=>{ const b=e.target.closest("button[data-sec]"); if(!b) return; const s = SECTIONS.find(x=>x.id===b.dataset.sec); setTab(s.tabs[0][0]); });
@@ -2971,6 +3039,12 @@ document.addEventListener("click", e=>{
     L.push({d: todayISO(), odo: +S.card.cur_km||"", act: ti.mounted===st ? "off" : "on", set: v.tire_mode==="season" ? (ti.mounted && ti.mounted===st ? st : st) : "all", note:""}); save(); renderFields(); render(); }
   else if(act==="tsadd"){ S.card.tsvc = S.card.tsvc||[]; S.card.tsvc.push({d:todayISO(), type:b.dataset.type, cost:0, note:""}); save(); renderFields(); render(); const inps = document.querySelectorAll('[data-k^="card.tsvc."][data-k$=".cost"]'); if(inps.length) try{ inps[inps.length-1].focus(); }catch(_){} }
   else if(act==="tsdel"){ askConfirm("Видалити запис шиномонтажу?").then(ok=>{ if(ok){ S.card.tsvc.splice(+b.dataset.i,1); save(); renderFields(); render(); } }); }
+  else if(act==="locadd"){ const L = S.card.loc_hist = S.card.loc_hist||[], cur = locAt(S.card, todayISO()); L.push({d: todayISO(), br: branchList().find(b=>b!==cur) || branchList()[0], note:""}); save(); renderFields(); render(); }
+  else if(act==="locdel"){ askConfirm("Видалити запис закріплення?").then(ok=>{ if(ok){ S.card.loc_hist.splice(+b.dataset.i,1); save(); renderFields(); render(); } }); }
+  else if(act==="brmove"){ const date = document.getElementById("brDate").value || todayISO(), br = document.getElementById("brTo").value, ids = [...document.querySelectorAll('#tblBrCars input[data-bsel]:checked')].map(x=>x.dataset.bsel);
+    if(!ids.length){ toast("Позначте авто в таблиці."); return; } if(!br){ toast("Оберіть філію."); return; } syncActive();
+    ids.forEach(uid=>{ const d = uid===S.active ? S : (S.fleet.find(e=>e.uid===uid)||{}).data; if(!d) return; const L = d.card.loc_hist = d.card.loc_hist||[]; const same = L.find(x=>x.d===date); if(same) same.br = br; else L.push({d:date, br, note:""}); });
+    if(ids.includes(S.active)) syncActive(); save(); renderFields(); render(); toast(`Закріплено за ${br} з ${fmtDate(date)}: ${ids.length} авто.`); }
   else if(act==="tsbulk"){ const type = b.dataset.type, date = document.getElementById("tsDate").value || todayISO(), cost = num(document.getElementById("tsCost").value), ids = [...document.querySelectorAll('#tblTyreCars input[data-tsel]:checked')].map(x=>x.dataset.tsel);
     if(!ids.length){ toast("Позначте авто в таблиці."); return; } syncActive();
     ids.forEach(uid=>{ const d = uid===S.active ? S : (S.fleet.find(e=>e.uid===uid)||{}).data; if(!d) return; d.card.tsvc = d.card.tsvc||[]; d.card.tsvc.push({d:date, type, cost, note:"групова перевзувка"}); });
@@ -3107,6 +3181,10 @@ function tyreStockHTML(){
       <td style="min-width:110px">${inp(P+"note", it.note)}</td>
       <td style="white-space:nowrap"><button type="button" data-act="tsplit" data-i="${i}" title="Відділити частину шин">✂️</button><button type="button" data-act="tdel" data-i="${i}" title="Видалити рядок">🗑️</button></td></tr>`; }).join("")}</tbody></table>`;
 }
+document.getElementById("brMonth").addEventListener("change", ()=>renderBranches());
+document.getElementById("brList").addEventListener("change", e=>{ const L = e.target.value.split(/[,;]+/).map(x=>x.trim()).filter(Boolean); S.cfg.branches = L.length ? [...new Set(L)] : BRANCHES0.slice(); save(); renderFields(); render(); });
+document.getElementById("tblBrCars").addEventListener("click", e=>{ const all = e.target.closest("#bAll"); if(all){ document.querySelectorAll('#tblBrCars input[data-bsel]').forEach(x=>x.checked = all.checked); return; }
+  const a = e.target.closest("[data-bopen]"); if(!a) return; e.preventDefault(); e.stopPropagation(); if(a.dataset.bopen!==S.active) loadVehicle(a.dataset.bopen); S.open.cAssign = true; setTab("card"); try{ const el = document.querySelector('#cardWrap details[data-open-id="cAssign"]'); if(el){ el.open = true; el.scrollIntoView({block:"start"}); } }catch(_){} });
 document.getElementById("tyreStock").addEventListener("change", e=>{
   const el = e.target; if(el.dataset.tloc===undefined) return; e.stopPropagation();
   const it = S.tyres.items[+el.dataset.tloc], v = el.value;
@@ -3246,7 +3324,7 @@ document.getElementById("shareBar").addEventListener("click", e=>{
 window.addEventListener("beforeunload", e=>{ if(SHARED && S && stateKey(S)!==BASEKEY && !PUBLISHING){ e.preventDefault(); e.returnValue = ""; } });
 S = load();
 renderFields(); renderChecks(); render(); renderShareBar();
-const TABS = {tires:1,norms:1,overview:1,fleet:1,card:1,cardfact:1,cardval:1,drivers:1,renew:1,fact:1,sheet:1,inputs:1,trip:1,route:1,quote:1,sens:1,soft:1,method:1};
+const TABS = {branches:1,tires:1,norms:1,overview:1,fleet:1,card:1,cardfact:1,cardval:1,drivers:1,renew:1,fact:1,sheet:1,inputs:1,trip:1,route:1,quote:1,sens:1,soft:1,method:1};
 const h0 = (location.hash||"#fleet").slice(1);
 setTab(h0 in TABS ? h0 : "fleet");
 
