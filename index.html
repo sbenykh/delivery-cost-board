@@ -2095,7 +2095,7 @@ function vinCheck(vin, uid){
   if(dup) return {cls:"bad", txt:`такий VIN уже є: ${vehLabel(dup.uid===S.active ? S : dup.data)}`};
   return {cls:"ok", txt:"VIN правильного формату"};
 }
-const vehLabel = s => [normVin(s.card.vin) || "без VIN", s.card.plate, [s.card.make,s.card.model,s.card.modification].filter(Boolean).join(" ") || s.veh.name].filter(Boolean).join(" · ");
+const vehLabel = s => [[s.card.make, s.card.model].filter(Boolean).join(" ") || s.veh.name, s.card.plate].filter(Boolean).join(" ") + " · " + (normVin(s.card.vin) || "без VIN");
 const vinCell = (cd) => `${cd.vin?`<b style="font-variant-numeric:tabular-nums;letter-spacing:.02em">${esc(normVin(cd.vin))}</b>`:'<span class="pill warn">без VIN</span>'}<div class="small muted">ID ${esc(cd.id||"—")}</div>`;
 function renderFleet(c){
   syncActive();
