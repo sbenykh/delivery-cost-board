@@ -371,6 +371,8 @@ details.grp .info p{margin:4px 0}
      ДТП/рік = к-сть × [Ремонт − max(0; Ремонт − Франшиза) × min(1; Страхова сума ÷ Вартість авто) + Евакуатор]
 
 3) Водій за місяць = Брутто + ЄСВ 22% (не менше 22% від МЗП 8 647 грн)
+   Грейдова (на руки) = MIN(Стеля; Поріг × год.факт ÷ год.план + км × ставка + точки × 15 + посилки × 8)
+     у собівартості: частка за км → Cz, за точки → вартість точки, оклад і посилки → Cp
    Ставка на руки (за місяць або день × робочі дні): Брутто = На руки ÷ 0,77
    ПДФО = Брутто × 18%; Військовий збір = Брутто × 5%
    Добові = ставка × днів
@@ -446,6 +448,7 @@ details.grp .info p{margin:4px 0}
         <li id="src-esv">МЗП 8 647 грн, мінімальний ЄСВ 1 902,34 грн, макс. база 172 940 грн (2026) — <a href="https://news.dtkt.ua/state/laws-and-regulations/103155-iakimi-budut-minimalna-zarplata-i-prozitkovii-minimum-u-2026-roci-a-takoz-insi-vazlivi-pokazniki" target="_blank" rel="noopener">dtkt.ua</a>, <a href="https://buhplatforma.com.ua/article/18422-minimalna-zarplata-2026-skilky-platytymut-iak-zminiatsia-podatky-i-chysti-vyplaty" target="_blank" rel="noopener">buhplatforma</a>; ПДФО 18% і військовий збір 5% — <a href="https://vikna.tv/dlia-tebe/robota/minimalna-zarplata-u-2026-roczi-shho-vidomo-pro-pidvyshhennya/" target="_blank" rel="noopener">vikna.tv</a></li>
         <li id="src-salary">Work.ua, жовтень 2026: водій кат. C — 50 000 грн (медіана, Україна, 2 551 вакансія), Київ — 57 500 грн; водій вантажного фургона — 40 000 грн (за резюме). — <a href="https://www.work.ua/en/salary-driver+category+C" target="_blank" rel="noopener">кат. C</a>, <a href="https://www.work.ua/en/salary-kyiv-driver+category+c/" target="_blank" rel="noopener">Київ</a>, <a href="https://www.work.ua/en/salary-khmelnytskyi-cargo+van+driver/?count=by-resumes" target="_blank" rel="noopener">фургон</a>. <i>Чи це брутто чи «на руки», Work.ua не уточнює. У борді є перемикач.</i></li>
         <li>Скасування Норм №43 (наказ №1011 від 01.11.2023) і Методрекомендації insat.org.ua — <a href="https://buhgalter911.com/uk/news/news-1075860.html" target="_blank" rel="noopener">buhgalter911</a>; чинні з 17.11.2023, промзони до 5% — <a href="https://i.factor.ua/journals/bb/2023/december/issue-47/article-127346.html" target="_blank" rel="noopener">i.factor</a>; 1,3 л/100 т·км — <a href="https://i.factor.ua/ukr/journals/bb/2009/may/issue-18/article-70945.html" target="_blank" rel="noopener">i.factor</a>; подорожній лист 2026 — <a href="https://news.dtkt.ua/accounting/primary-documents/107252-podoroznii-list-dlia-obliku-roboti-avtotransportu-u-2026-r-oboviazkovi-rekviziti-zrazok-i-priklad-zapovnennia" target="_blank" rel="noopener">dtkt.ua</a></li>
+        <li id="src-grade">Сітка грейдів водія-кур'єра G01: Поріг 21 000 / 21 000 / 22 000 / 22 000 / 23 000 / 23 000 і Стеля 30 000 / 30 000 / 31 000 / 31 000 / 33 000 / 33 000 грн (R1–R6), «маршрут 15 грн», «перевізник 8 грн». Це ваша таблиця системи грошової винагороди з чату від 23.03.2026; суми на руки. Перевірте актуальність.</li>
         <li id="src-ins">Страхування. ОСЦПВ: ліміти 2026 — <a href="https://www.fair.org.ua/avtotsyvilka-i-kasko-riznytsia-povnyi-hid-u-2026-rotsi/" target="_blank" rel="noopener">fair.org.ua</a>, <a href="https://news.dtkt.ua/society/community/104700-iak-praciuje-nova-sistema-avtocivilki" target="_blank" rel="noopener">dtkt.ua</a>; без франшизи і без зносу — <a href="https://24tv.ua/economy/avtotsivilka-2026-rotsi-kompaniyi-oranta-rozpovili-pro-zmini_n3087818" target="_blank" rel="noopener">24tv (Оранта, дані МТСБУ)</a>; лише електронні поліси з 2026 — <a href="https://interfax.com.ua/news/interview/1149151.html" target="_blank" rel="noopener">Інтерфакс (голова МТСБУ)</a>; страховики самі встановлюють тарифи — <a href="https://epravda.com.ua/projects/strakhovyi-hid/avtocivilka-2025-808069/" target="_blank" rel="noopener">Економічна правда</a>; орієнтовні ціни ОСЦПВ для комерційного транспорту (рекламна стаття, 16.04.2026) — <a href="https://trans.info/ua/optimizatsiya-vitrat-avtoparku-yak-zminitsya-vartist-strahuvannya-komertsiynogo-transportu-469395" target="_blank" rel="noopener">trans.info</a>. Зелена карта: ціни для вантажівок і причепів (оновлено 24.07.2026) — <a href="https://greentravel.ua/ua/zelena-karta-dlja-vantazhnih-avto/" target="_blank" rel="noopener">Green Travel</a>; перевірка в єЧерзі з 12.05.2026 — <a href="https://news.finance.ua/ua/yecherha-na-kordoni-avtomatychno-pereviryatyme-nayavnist-zelenoi-kartky" target="_blank" rel="noopener">finance.ua</a>. КАСКО: недострахування, франшиза, знос −5–20%, розстрочка +5–15%, повідомлення за 24 год — <a href="https://bank.gov.ua/admin_uploads/article/Instructions_car_insurance_nbanks.pdf" target="_blank" rel="noopener">НБУ</a>; фактори ціни й франшиза в % чи грн — <a href="https://finance.ua/ua/insurance/na-czto-obratit-vnimanie-pri-oformlenii-kasko" target="_blank" rel="noopener">finance.ua</a>; воєнні ризики як опція — <a href="https://privatbank.ua/strahovaniye/kasko" target="_blank" rel="noopener">ПриватБанк</a>; агрегатна / неагрегатна сума — <a href="https://www.otpbank.com.ua/pdf/big-corporate/documents/upsk-1.pdf" target="_blank" rel="noopener">УПСК</a>, <a href="https://ulf.ua/cache/files/files/100/d2/d2b6c3956c926601b55dea1b5e668377/file/Dohovir%20KASKO_Antysres_HD_ULF_2025_final.pdf" target="_blank" rel="noopener">ВУСО</a>. <i>Тарифів КАСКО для комерційних авто і цін на ДЦВ у відкритих джерелах не знайдено.</i></li>
         <li>Лебідь І. Г. та ін. Вісник ВНТУ, 2021, №1: змінні витрати на 1 км і постійні на 1 годину роботи. — <a href="https://visnyk.vntu.edu.ua/index.php/visnyk/article/download/2587/2449" target="_blank" rel="noopener">visnyk.vntu.edu.ua</a></li>
         <li>ATRI, «Analysis of the Operational Costs of Trucking: 2026 Update», 15.07.2026: $2,336/миля у 2025 році, без пального $1,854. — <a href="https://truckingresearch.org/2026/07/new-atri-report-details-accelerating-costs-and-low-profitability-despite-cuts/" target="_blank" rel="noopener">truckingresearch.org</a>; пальне $0,482/миля — <a href="https://www.fleetowner.com/operations/article/55392569/atri-report-breaks-down-class-8-truck-operating-costs-by-region-and-expense-category" target="_blank" rel="noopener">FleetOwner</a>; платні дороги 4,3 ц, шини 5 ц/миля — <a href="https://www.ttnews.com/articles/atri-truck-costs-2025" target="_blank" rel="noopener">TTNews</a>. <i>Цифру 40,4 ц/миля різні видання приписують різним статтям (ремонт або лізинг), тому вона не використовується.</i></li>
@@ -471,8 +474,11 @@ const FX0 = {gps_month:0,tacho_cost:0,tacho_times:0,phone_month:0,soft_month:0,p
 const REP0 = {to_cost:0,to_interval:0,parts_cost:0,parts_interval:0,current_km:0,acc_per_year:0,acc_repair:0,acc_extra:0,
   tire_season_cost:0,tire_season_times:2,tire_repair_year:0,tire_storage_year:0,wash_cost:0,wash_per_month:0,clean_cost:0,clean_per_year:0,wash_other_year:0,
   diag_cost:0,diag_times:0,align_cost:0,align_times:0,inspect_cost:0,inspect_times:0,diag_other_year:0};
+const GRID0 = {R1:{b:21000,c:30000},R2:{b:21000,c:30000},R3:{b:22000,c:31000},R4:{b:22000,c:31000},R5:{b:23000,c:33000},R6:{b:23000,c:33000}};
+const DRV0 = {salary_type:"net_month",salary:0,bonus:0,esv_pct:22,per_diem:0,per_diem_days:0,work_days:22,hours_day:8,
+  g_rank:"R1",g_base:0,g_cap:0,plan_hours:0,fact_hours:0,rate_km:0,rate_point:15,points_month:0,rate_parcel:8,parcels_month:0};
 const clone = o => JSON.parse(JSON.stringify(o));
-function mk(p){ return Object.assign({ins:Object.assign(clone(INS0),p.ins||{}), fx:Object.assign(clone(FX0),p.fx||{}), rep:Object.assign(clone(REP0),p.rep||{})}, Object.fromEntries(Object.entries(p).filter(([k])=>!["ins","fx","rep"].includes(k)))); }
+function mk(p){ return Object.assign({ins:Object.assign(clone(INS0),p.ins||{}), fx:Object.assign(clone(FX0),p.fx||{}), rep:Object.assign(clone(REP0),p.rep||{}), grid:clone(GRID0), driver:Object.assign(clone(DRV0),p.driver||{})}, Object.fromEntries(Object.entries(p).filter(([k])=>!["ins","fx","rep","driver"].includes(k)))); }
 
 const PRESETS = {
   van: mk({
@@ -480,7 +486,7 @@ const PRESETS = {
     veh:{name:"Фургон до 3,5 т",payload_t:1.5,price:1500000,residual_pct:30,dep_method:"years",life_km:300000,life_years:5,capital_rate:0,
          cons:11,corr_load:0,corr_winter:0,corr_city:0,fuel_price:94.64,adblue_pct:0,adblue_price:0,tire_set_cost:24000,tire_life_km:60000},
     ins:{osago_premium:3650}, fx:{other_month:1500}, rep:{current_km:1.5},
-    driver:{salary_type:"net_month",salary:40000,bonus:0,esv_pct:22,per_diem:0,per_diem_days:0,work_days:22,hours_day:9},
+    driver:{salary_type:"grade",salary:40000,bonus:0,esv_pct:22,per_diem:0,per_diem_days:0,work_days:22,hours_day:9,g_rank:"R1",rate_point:15,rate_parcel:8},
     ops:{km_month:4000,empty_pct:0,overhead_pct:12,margin_pct:20,vat_payer:true},
     trip:{km_to_load:15,km_loaded:120,km_return_empty:120,speed:45,load_hours:1,wait_hours:0.5,stops:1,stop_min:0,buffer_pct:15,tolls:0,other:0,per_diem_on:false,market_rate_km:0,offer_price:0,offer_vat:false},
     route:{routes_month:22,km_route:180,hours_route:9,stops:18,fail_pct:5,order_value:3000,gm_pct:25},
@@ -491,7 +497,7 @@ const PRESETS = {
     veh:{name:"Фура 20 т (Actros, приклад Lardi)",payload_t:20,price:2000000,residual_pct:0,dep_method:"km",life_km:1000000,life_years:5,capital_rate:0,
          cons:30,corr_load:0,corr_winter:0,corr_city:0,fuel_price:94.64,adblue_pct:0,adblue_price:0,tire_set_cost:50000,tire_life_km:90000},
     rep:{current_km:1.0},
-    driver:{salary_type:"gross_day",salary:1500,bonus:0,esv_pct:22,per_diem:400,per_diem_days:0,work_days:22,hours_day:10},
+    driver:{salary_type:"gross_day",salary:1500,bonus:0,esv_pct:22,per_diem:400,per_diem_days:0,work_days:22,hours_day:10,rate_point:0,rate_parcel:0},
     ops:{km_month:10000,empty_pct:0,overhead_pct:12,margin_pct:20,vat_payer:true},
     trip:{km_to_load:0,km_loaded:700,km_return_empty:700,speed:70,load_hours:2,wait_hours:0,stops:2,stop_min:0,buffer_pct:15,tolls:11760,other:0,per_diem_on:true,market_rate_km:0,offer_price:0,offer_vat:false},
     route:{routes_month:22,km_route:300,hours_route:10,stops:6,fail_pct:0,order_value:20000,gm_pct:20},
@@ -501,7 +507,7 @@ const PRESETS = {
     title: "Порожній шаблон (свої дані)",
     veh:{name:"Мій автомобіль",payload_t:0,price:0,residual_pct:0,dep_method:"years",life_km:0,life_years:5,capital_rate:0,
          cons:0,corr_load:0,corr_winter:0,corr_city:0,fuel_price:94.64,adblue_pct:0,adblue_price:0,tire_set_cost:0,tire_life_km:0},
-    driver:{salary_type:"net_month",salary:0,bonus:0,esv_pct:22,per_diem:0,per_diem_days:0,work_days:22,hours_day:8},
+    driver:{salary_type:"net_month",salary:0,bonus:0,esv_pct:22,per_diem:0,per_diem_days:0,work_days:22,hours_day:8,rate_point:0,rate_parcel:0},
     ops:{km_month:0,empty_pct:0,overhead_pct:0,margin_pct:0,vat_payer:true},
     trip:{km_to_load:0,km_loaded:0,km_return_empty:0,speed:50,load_hours:0,wait_hours:0,stops:0,stop_min:0,buffer_pct:0,tolls:0,other:0,per_diem_on:false,market_rate_km:0,offer_price:0,offer_vat:false},
     route:{routes_month:22,km_route:0,hours_route:0,stops:0,fail_pct:0,order_value:0,gm_pct:0},
@@ -539,13 +545,17 @@ const SRC = {
   "ins.osago_trailer":["Орієнтир (trans.info, 16.04.2026, рекламна стаття): причіп / напівпричіп — 1 200–3 500 грн/рік","#src-ins"],
   "ins.gc_price":["Green Travel, зона «Європа», оновлено 24.07.2026: вантажівка C — 15 дн. від 3 113, 1 міс. від 6 128, 3 міс. від 17 258, 6 міс. від 31 394 грн","#src-ins"],
   "ins.gc_trailer_price":["Green Travel: причіп — 15 дн. від 409, 1 міс. від 575, 3 міс. від 1 388, 6 міс. від 2 753, рік від 5 026 грн","#src-ins"],
-  "ins.kasko_install_pct":["НБУ: розстрочка платежу КАСКО +5–15% до премії","#src-ins"]
+  "ins.kasko_install_pct":["НБУ: розстрочка платежу КАСКО +5–15% до премії","#src-ins"],
+  "driver.g_rank":["Ваша сітка грейдів, водій-кур'єр G01: Поріг 21–23 тис., Стеля 30–33 тис. грн (R1–R6), таблиця з чату 23.03.2026","#src-grade"],
+  "driver.rate_point":["Ваша сітка грейдів: «маршрут 15 грн» — за точку доставки","#src-grade"],
+  "driver.rate_parcel":["Ваша сітка грейдів: «перевізник 8 грн» — за посилку перевізнику","#src-grade"]
 };
-const SRC_BY_PRESET = { truck:["veh.tire_set_cost","veh.tire_life_km","veh.life_km","veh.cons","trip.tolls","driver.per_diem","driver.salary","rep.current_km"], van:["driver.salary"], empty:[] };
+const SRC_BY_PRESET = { truck:["veh.tire_set_cost","veh.tire_life_km","veh.life_km","veh.cons","trip.tolls","driver.per_diem","driver.salary","rep.current_km"], van:["driver.g_rank","driver.rate_point","driver.rate_parcel"], empty:[] };
 const SRC_ALWAYS = ["veh.fuel_price","driver.esv_pct","ops.overhead_pct","ops.margin_pct","veh.corr_load","veh.corr_winter","trip.buffer_pct","rep.to_cost","ins.osago_premium","ins.osago_trailer","ins.gc_price","ins.gc_trailer_price","ins.kasko_install_pct"];
 
-const SAL_TYPES = [["net_month","Ставка на руки, грн/міс"],["net_day","Ставка на руки, грн/день (зміна, маршрут)"],["gross_month","Оклад брутто, грн/міс"],["gross_day","Ставка брутто, грн/день"]];
-const isNet = t => t.startsWith("net"), isDay = t => t.endsWith("day");
+const SAL_TYPES = [["grade","Грейдова: оклад × години + км + точки + посилки, зі стелею"],["net_month","Ставка на руки, грн/міс"],["net_day","Ставка на руки, грн/день (зміна, маршрут)"],["gross_month","Оклад брутто, грн/міс"],["gross_day","Ставка брутто, грн/день"]];
+const isNet = t => t.startsWith("net") || t==="grade", isDay = t => t.endsWith("day"), isGrade = s => s.driver.salary_type==="grade";
+const RANKS = [["R1","R1 (Trainee)"],["R2","R2 (Junior)"],["R3","R3 (Mid Young)"],["R4","R4 (Middle)"],["R5","R5 (Sen Young)"],["R6","R6 (Senior)"],["custom","Свої значення"]];
 
 /* Схема полів: ліва колонка */
 const F_L = [
@@ -572,14 +582,24 @@ const F_L = [
  ]},
  {g:"👤 Водій", it:[
   {k:"driver.salary_type",l:"Тип зарплати",t:"select",o:SAL_TYPES,rerender:true,h:"Для постійного маршруту зручно ввести ставку «на руки»: податки борд порахує сам"},
-  {k:"driver.salary",l:s=>isNet(s.driver.salary_type)?"Ставка на руки":"Оклад / ставка брутто",u:s=>isDay(s.driver.salary_type)?"грн/день":"грн/міс"},
-  {k:"driver.bonus",l:s=>isNet(s.driver.salary_type)?"Премії, доплати на руки":"Премії, доплати (брутто)",u:"грн/міс"},
+  {k:"driver.g_rank",l:"Ранг водія-кур'єра (G01)",t:"select",o:RANKS,show:isGrade,h:"Поріг (оклад) і Стеля беруться із сітки нижче"},
+  {k:"driver.g_base",l:"Поріг = оклад на руки (за 100% годин)",u:"грн/міс",show:s=>isGrade(s)&&s.driver.g_rank==="custom"},
+  {k:"driver.g_cap",l:"Стеля на руки (максимум винагороди)",u:"грн/міс",show:s=>isGrade(s)&&s.driver.g_rank==="custom"},
+  {k:"driver.plan_hours",l:"Планові години за графіком",u:"год/міс",show:isGrade,h:"0 = робочі дні × години на день"},
+  {k:"driver.fact_hours",l:"Фактично відпрацьовано",u:"год/міс",show:isGrade,h:"0 = як план. Оклад × факт ÷ план"},
+  {k:"driver.rate_km",l:"Оплата кілометражу (на руки)",u:"грн/км",show:isGrade,h:"Кілометри = пробіг за місяць із «Режиму роботи»"},
+  {k:"driver.rate_point",l:"Оплата за точку доставки (на руки)",u:"грн",show:isGrade},
+  {k:"driver.points_month",l:"Точок доставки на місяць",u:"шт",show:isGrade,h:"0 = успішні точки з вкладки «Розвізний маршрут»"},
+  {k:"driver.rate_parcel",l:"Оплата за посилку перевізнику (на руки)",u:"грн",show:isGrade},
+  {k:"driver.parcels_month",l:"Посилок на місяць",u:"шт",show:isGrade},
+  {k:"driver.salary",l:s=>isNet(s.driver.salary_type)?"Ставка на руки":"Оклад / ставка брутто",u:s=>isDay(s.driver.salary_type)?"грн/день":"грн/міс",show:s=>!isGrade(s)},
+  {k:"driver.bonus",l:s=>isNet(s.driver.salary_type)?"Премії, доплати на руки":"Премії, доплати (брутто)",u:"грн/міс",show:s=>!isGrade(s)},
   {k:"driver.esv_pct",l:"ЄСВ роботодавця",u:"%"},
   {k:"driver.per_diem",l:"Добові",u:"грн/день"},
   {k:"driver.per_diem_days",l:"Днів відряджень на місяць",u:"днів",h:"Для місячного розрахунку. У рейсі добові рахуються за днями рейсу."},
   {k:"driver.work_days",l:"Робочих днів на місяць",u:"днів"},
   {k:"driver.hours_day",l:"Оплачуваних годин на день",u:"год"}
- ], out:"drv"},
+ ], out:"drv", grid:true},
  {g:"📊 Режим роботи і ціна", it:[
   {k:"ops.km_month",l:"Пробіг за місяць (усього)",u:"км"},
   {k:"ops.empty_pct",l:"Частка порожнього пробігу",u:"%",h:"Подача + повернення без вантажу"},
@@ -820,16 +840,37 @@ const pct = (n,d=1) => (isFinite(n) ? fmt(n*100,d)+"%" : "—");
 const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
 /* ---------- розрахунок ---------- */
+function pointsAuto(s){ const r=s.route; return r.stops*r.routes_month*(1 - r.fail_pct/100); }
 function calcDriver(s){
   const d = s.driver, t = d.salary_type||"gross_month";
-  const base = d.salary*(isDay(t) ? d.work_days : 1);
-  let net, gross;
-  if(isNet(t)){ net = base + d.bonus; gross = net/NET_K; } else { gross = base + d.bonus; net = gross*NET_K; }
+  const km = s.ops.km_month;
+  let net, gross, g = null;
+  if(t==="grade"){
+    const gr = S && s.grid ? s.grid[d.g_rank] : null;
+    const base = gr ? gr.b : d.g_base, cap = gr ? gr.c : d.g_cap;
+    const planH = d.plan_hours>0 ? d.plan_hours : d.work_days*d.hours_day;
+    const factH = d.fact_hours>0 ? d.fact_hours : planH;
+    const pts = d.points_month>0 ? d.points_month : pointsAuto(s);
+    const nBase = planH>0 ? base*factH/planH : 0, nKm = d.rate_km*km, nPts = d.rate_point*pts, nPar = d.rate_parcel*d.parcels_month;
+    const sum = nBase + nKm + nPts + nPar;
+    net = cap>0 ? Math.min(cap, sum) : sum;
+    const f = sum>0 ? net/sum : 0;
+    const ptsToCap = d.rate_point>0 ? (cap - nBase - nKm - nPar)/d.rate_point : NaN;
+    g = {base,cap,planH,factH,pts,nBase,nKm,nPts,nPar,sum,f,cut:sum-net,left:cap-sum,ptsToCap,autoPts:!(d.points_month>0)};
+  } else {
+    const base = d.salary*(isDay(t) ? d.work_days : 1);
+    if(isNet(t)){ net = base + d.bonus; } else { gross = base + d.bonus; net = gross*NET_K; }
+  }
+  if(gross===undefined) gross = net/NET_K;
   const pdfo = gross*PDFO, vz = gross*VZ;
   const esv = gross>0 ? Math.max(gross, MZP)*d.esv_pct/100 : 0;
   const employer = gross + esv;
   const hours = d.work_days*d.hours_day;
-  return {net,gross,pdfo,vz,esv,employer,perDay:d.work_days>0?employer/d.work_days:NaN,perHour:hours>0?employer/hours:NaN,belowMin:gross>0&&gross<MZP,esvTopUp:gross>0&&gross<MZP};
+  let empKm = 0, empPts = 0;
+  if(g && net>0){ empKm = employer*g.nKm*g.f/net; empPts = employer*g.nPts*g.f/net; }
+  const perKm = km>0 ? empKm/km : 0, perPoint = (g && g.pts>0) ? empPts/g.pts : 0;
+  return {net,gross,pdfo,vz,esv,employer,empKm,empPts,empFixed:employer-empKm-empPts,perKm,perPoint,g,
+          perDay:d.work_days>0?employer/d.work_days:NaN,perHour:hours>0?employer/hours:NaN,belowMin:gross>0&&gross<MZP,esvTopUp:gross>0&&gross<MZP};
 }
 function calc(s){
   const v=s.veh, d=s.driver, o=s.ops, I=s.ins, X=s.fx, R=s.rep;
@@ -876,19 +917,19 @@ function calc(s){
   const diagM = (R.diag_cost*R.diag_times + R.align_cost*R.align_times + R.inspect_cost*R.inspect_times + R.diag_other_year)/12;
   const repFixedM = accM + tireSvcM + washM + diagM;
   // зведення
-  const varKm = fuelKm + adblueKm + tiresKm + repVarKm + depKm;
+  const varKm = fuelKm + adblueKm + tiresKm + repVarKm + depKm + drv.perKm;
   const fixedVeh = depMonth + capMonth + insMonth + otherMonth + repFixedM;
   const km = o.km_month, e = Math.min(o.empty_pct,99)/100, oh = o.overhead_pct/100;
   const hours = d.work_days*d.hours_day;
-  const direct = varKm*km + fixedVeh + driverMonth + perDiemMonth;
+  const direct = varKm*km + fixedVeh + drv.empFixed + drv.empPts + perDiemMonth;
   const overhead = direct*oh;
   const total = direct + overhead;
   const costKm = km>0 ? total/km : NaN;
   const costLoadedKm = km>0 ? total/(km*(1-e)) : NaN;
   const costHour = hours>0 ? total/hours : NaN;
-  const Cz0 = varKm, Cp0 = hours>0 ? (fixedVeh + driverMonth)/hours : 0;
+  const Cz0 = varKm, Cp0 = hours>0 ? (fixedVeh + drv.empFixed)/hours : 0, Pt0 = drv.perPoint;
   const Cz = Cz0*(1+oh), Cp = Cp0*(1+oh);
-  const fixedAll = (fixedVeh + driverMonth + perDiemMonth)*(1+oh);
+  const fixedAll = (fixedVeh + drv.empFixed + drv.empPts + perDiemMonth)*(1+oh);
   const comps = [
     ["Пальне", fuelKm*km],["AdBlue", adblueKm*km],["Шини (покупка)", tiresKm*km],["Ремонт і ТО", repVarKm*km + repFixedM],
     ["Амортизація", depKm*km + depMonth],["Вартість капіталу", capMonth],["Страхування", insMonth],["Інші постійні", otherMonth],
@@ -906,7 +947,7 @@ function calc(s){
   };
   return {fuelNet,drv,driverMonth,perDiemMonth,lkm,fuelKm,adblueKm,tiresKm,repVarKm,repFixedM,depKm,depMonth,capMonth,insMonth,otherMonth,
           kSum,kBase,kPrem,kFr,kFrTheft,kCover,accOwnCase,accCovered,toKm,partsKm,
-          varKm,fixedVeh,km,e,oh,hours,direct,overhead,total,costKm,costLoadedKm,costHour,Cz0,Cp0,Cz,Cp,fixedAll,comps,varShare,sub};
+          varKm,fixedVeh,km,e,oh,hours,direct,overhead,total,costKm,costLoadedKm,costHour,Cz0,Cp0,Pt0,Cz,Cp,fixedAll,comps,varShare,sub};
 }
 
 function calcTrip(s,c){
@@ -919,10 +960,11 @@ function calcTrip(s,c){
   const perDiem = t.per_diem_on ? d.per_diem*days : 0;
   const kmCost0 = c.Cz0*kmTotal;
   const timeCost0 = c.Cp0*workH;
-  const direct = kmCost0 + timeCost0 + perDiem + t.tolls + t.other;
+  const ptCost0 = c.Pt0*t.stops;
+  const direct = kmCost0 + timeCost0 + ptCost0 + perDiem + t.tolls + t.other;
   const overhead = direct*c.oh;
   const cost = direct + overhead;
-  const floor = c.varKm*kmTotal + perDiem + t.tolls + t.other;
+  const floor = c.varKm*kmTotal + ptCost0 + perDiem + t.tolls + t.other;
   const m = o.margin_pct/100;
   const deferK = 1 + s.defer.rate/100*s.defer.days/365;
   const target = cost*(1+m)*deferK;
@@ -933,13 +975,13 @@ function calcTrip(s,c){
   let offerNet = NaN;
   if(t.offer_price>0){ offerNet = (t.offer_vat && o.vat_payer) ? t.offer_price/(1+VAT) : t.offer_price; }
   const marketTotal = t.market_rate_km>0 ? t.market_rate_km*t.km_loaded : NaN;
-  return {kmTotal,driveH,baseH,workH,days,perDiem,kmCost0,timeCost0,direct,overhead,cost,floor,target,targetVat,perLoadedKm,emptyShare,offerNet,marketTotal,deferK};
+  return {kmTotal,driveH,baseH,workH,days,perDiem,kmCost0,timeCost0,ptCost0,direct,overhead,cost,floor,target,targetVat,perLoadedKm,emptyShare,offerNet,marketTotal,deferK};
 }
 
 function calcRoute(s,c){
   const r=s.route;
-  const cost = (c.Cz0*r.km_route + c.Cp0*r.hours_route)*(1+c.oh);
   const ok = r.stops*(1 - r.fail_pct/100);
+  const cost = (c.Cz0*r.km_route + c.Cp0*r.hours_route + c.Pt0*ok)*(1+c.oh);
   const perDrop = ok>0 ? cost/ok : NaN;
   const perKm = r.km_route>0 ? cost/r.km_route : NaN;
   const gm = r.gm_pct/100;
@@ -974,8 +1016,14 @@ function fieldHTML(f,cid){
   else ctl = numInput(f.k,id);
   return `<div class="f" data-f="${f.k}"><label for="${id}">${L} ${srcA}${hint}</label><div class="inp">${ctl}${U?`<span class="u" data-u="${f.k}">${U}</span>`:""}</div></div>`;
 }
+function gridHTML(){
+  return `<details class="grp lvl2" data-open-id="gGrid" data-showgrade="1" ${S.open.gGrid?"open":""}><summary><span class="st">📐 Сітка водія-кур'єра G01: Поріг / Стеля (на руки)</span><span class="sv" data-gridsum="1"></span></summary>
+    <div class="gb"><div class="tw"><table><thead><tr><th>Ранг</th><th class="n">Поріг (оклад)</th><th class="n">Стеля</th></tr></thead><tbody>${
+      Object.keys(S.grid).map(r=>`<tr data-rank="${r}"><td>${r}</td><td class="n"><div class="inp">${numInput("grid."+r+".b","i_grid_"+r+"_b")}</div></td><td class="n"><div class="inp">${numInput("grid."+r+".c","i_grid_"+r+"_c")}</div></td></tr>`).join("")
+    }</tbody></table></div><p class="small muted">Значення з вашої таблиці системи грошової винагороди (чат від 23.03.2026). Перевірте, чи вони актуальні.</p></div></details>`;
+}
 function groupsHTML(groups,cid){
-  return groups.map(g => g.g ? `<fieldset class="card" style="padding-top:6px"><legend>${g.g}</legend>${g.it.map(f=>fieldHTML(f,cid)).join("")}${g.out?`<div data-out="${g.out}"></div>`:""}</fieldset>` : g.it.map(f=>fieldHTML(f,cid)).join("")).join("");
+  return groups.map(g => g.g ? `<fieldset class="card" style="padding-top:6px"><legend>${g.g}</legend>${g.it.map(f=>fieldHTML(f,cid)).join("")}${g.grid?gridHTML():""}${g.out?`<div data-out="${g.out}"></div>`:""}</fieldset>` : g.it.map(f=>fieldHTML(f,cid)).join("")).join("");
 }
 function detailsHTML(g,lvl){
   const ck = g.checks ? `<div class="checklist ckbox"><h3>${g.checks.title}</h3>${g.checks.items.map((t,i)=>{const id=g.checks.prefix+i; return `<label><input type="checkbox" data-ck="${id}" ${S.checks[id]?"checked":""}><span>${esc(t)}</span></label>`;}).join("")}</div>` : "";
@@ -1023,6 +1071,8 @@ function refreshFieldState(){
     });
     if(typeof f.u==="function") document.querySelectorAll(`[data-u="${f.k}"]`).forEach(el=>el.textContent=f.u(S));
   }
+  document.querySelectorAll("[data-showgrade]").forEach(el=>el.style.display = isGrade(S) ? "" : "none");
+  document.querySelectorAll("tr[data-rank]").forEach(tr=>tr.classList.toggle("hl", tr.dataset.rank===S.driver.g_rank));
 }
 
 /* ---------- рендер результатів ---------- */
@@ -1074,18 +1124,34 @@ function renderBlocks(c){
     <tr><td>Очікувано на рік</td><td class="n">${uah(c.sub.acc.m*12)}</td></tr></tbody></table>
     <p class="small muted">Вмикання КАСКО в блоці «Страхування» автоматично зменшує цю статтю до франшизи.</p>`;
   // Водій
+  const gs = document.querySelector("[data-gridsum]");
+  if(gs){ const gr=S.grid[S.driver.g_rank]; gs.textContent = gr ? `${S.driver.g_rank}: ${uah(gr.b)} / ${uah(gr.c)}` : "свої значення"; }
   const dO = document.querySelector('[data-out="drv"]');
-  if(dO){ const x=c.drv;
-    dO.innerHTML = `<h3 style="margin-top:8px">🧾 Розрахунок зарплати і податків за місяць</h3><table><tbody>
+  if(dO){ const x=c.drv, g=x.g;
+    let gh = "";
+    if(g){
+      gh = `<h3 style="margin-top:8px">💰 Грошова винагорода за місяць (на руки)</h3><table><tbody>
+      <tr><td>Оклад (Поріг ${uah(g.base)}) × ${fmt(g.factH,0)} ÷ ${fmt(g.planH,0)} год</td><td class="n">${uah(g.nBase)}</td></tr>
+      <tr><td>Кілометраж: ${fmt(c.km,0)} км × ${fmt(S.driver.rate_km,2)} грн</td><td class="n">${uah(g.nKm)}</td></tr>
+      <tr><td>Точки доставки: ${fmt(g.pts,0)} × ${fmt(S.driver.rate_point,2)} грн${g.autoPts?' <span class="small muted">(з «Розвізного маршруту»)</span>':""}</td><td class="n">${uah(g.nPts)}</td></tr>
+      <tr><td>Посилки перевізнику: ${fmt(S.driver.parcels_month,0)} × ${fmt(S.driver.rate_parcel,2)} грн</td><td class="n">${uah(g.nPar)}</td></tr>
+      <tr class="tot"><td>Разом за компонентами</td><td class="n">${uah(g.sum)}</td></tr>
+      <tr><td>Стеля (${S.driver.g_rank==="custom"?"свої значення":S.driver.g_rank})</td><td class="n">${g.cap>0?uah(g.cap):"не задана"}</td></tr>
+      <tr class="hl"><td><b>До виплати на руки</b></td><td class="n"><b>${uah(x.net)}</b></td></tr></tbody></table>
+      ${g.cap>0 ? (g.cut>0.5 ? `<div class="note small">✂️ Стеля зрізала <b>${uah(g.cut)}</b>. Додаткові км, точки й посилки цього місяця вже не збільшують зарплату.</div>`
+        : `<p class="small">До стелі лишилось <b>${uah(g.left)}</b>${isFinite(g.ptsToCap)?` — водій упреться в неї приблизно на <b>${fmt(Math.max(0,g.ptsToCap),0)}</b> точках за місяць (за поточних км і посилок)`:""}.</p>`) : ""}`;
+    }
+    dO.innerHTML = gh + `<h3 style="margin-top:8px">🧾 Податки і витрати роботодавця за місяць</h3><table><tbody>
       <tr${isNet(S.driver.salary_type)?' class="hl"':""}><td>На руки водію</td><td class="n">${uah(x.net)}</td></tr>
       <tr><td>ПДФО 18%</td><td class="n">${uah(x.pdfo)}</td></tr>
       <tr><td>Військовий збір 5%</td><td class="n">${uah(x.vz)}</td></tr>
       <tr${!isNet(S.driver.salary_type)?' class="hl"':""}><td>Брутто (нараховано)</td><td class="n">${uah(x.gross)}</td></tr>
       <tr><td>ЄСВ ${fmt(S.driver.esv_pct,0)}% (роботодавець)${x.esvTopUp?" — від МЗП":""}</td><td class="n">${uah(x.esv)}</td></tr>
       <tr class="tot"><td>Витрати роботодавця</td><td class="n">${uah(x.employer)}</td></tr>
-      <tr><td>на 1 робочий день / на 1 годину</td><td class="n">${uah(x.perDay)} / ${uah(x.perHour)}</td></tr></tbody></table>
+      <tr><td>на 1 робочий день / на 1 годину</td><td class="n">${uah(x.perDay)} / ${uah(x.perHour)}</td></tr>
+      ${g?`<tr><td>У собівартості: за км / за точку / постійна частина</td><td class="n">${fmt(x.perKm,2)} грн/км · ${fmt(x.perPoint,2)} грн · ${uah(x.empFixed)}</td></tr>`:""}</tbody></table>
       ${x.belowMin?`<div class="note badbox small">⚠️ Брутто ${uah(x.gross)} нижче мінімальної зарплати ${uah(MZP)}. За повний місяць доплата до МЗП обов'язкова, а ЄСВ рахується не менше ніж з МЗП.</div>`:""}
-      <p class="small muted">Податки рахуються «вниз»: ${isNet(S.driver.salary_type)?"брутто = на руки ÷ 0,77":"на руки = брутто × 0,77"} (ПДФО 18% + ВЗ 5%). ЄСВ 22% роботодавець платить зверху. Добові сюди не входять.</p>`;
+      <p class="small muted">Податки рахуються «вниз»: ${isNet(S.driver.salary_type)?"брутто = на руки ÷ 0,77":"на руки = брутто × 0,77"} (ПДФО 18% + ВЗ 5%). ЄСВ 22% роботодавець платить зверху. Добові сюди не входять.${g?" Оплата за км входить у змінні витрати (Cz), за точки — у вартість точки маршруту, оклад і посилки — у постійну частину (Cp).":""}</p>`;
   }
 }
 
@@ -1098,7 +1164,7 @@ function render(){
     ["Собівартість 1 км (повна)", c.costKm, "грн/км", "усі км за місяць", true],
     ["1 км з вантажем", c.costLoadedKm, "грн/км", `порожній пробіг ${fmt(S.ops.empty_pct,0)}%`],
     ["1 година роботи", c.costHour, "грн/год", `${fmt(c.hours,0)} год/міс`],
-    ["Змінні (Cz)", c.Cz, "грн/км", "пальне, шини, ремонт за пробігом" + (S.veh.dep_method==="km"?", аморт.":"")],
+    ["Змінні (Cz)", c.Cz, "грн/км", "пальне, шини, ремонт за пробігом" + (S.veh.dep_method==="km"?", аморт.":"") + (c.drv.perKm>0?", водій за км":"")],
     ["Постійні + водій (Cp)", c.Cp, "грн/год", "авто, страхування, зарплата"],
     ["Ціна 1 км з маржею", c.costLoadedKm*(1+m)*vatK, "грн/км", S.ops.vat_payer?`з ПДВ, маржа ${fmt(S.ops.margin_pct,0)}%`:`маржа ${fmt(S.ops.margin_pct,0)}%`]
   ];
@@ -1139,6 +1205,7 @@ function render(){
     ["Час: рух / з запасом", `${fmt(t.driveH,1)} / ${fmt(t.workH,1)} год`, ""],
     ["Кілометрова частина (Cz × км)", uah(t.kmCost0), "пальне, шини, ремонт, аморт./км"],
     ["Часова частина (Cp × год)", uah(t.timeCost0), "постійні авто + водій"],
+    ...(t.ptCost0>0?[["Оплата водію за точки", uah(t.ptCost0), `${fmt(S.trip.stops,0)} × ${fmt(c.Pt0,2)} грн з податками`]]:[]),
     ["Добові", uah(t.perDiem), `${t.days} дн.`],
     ["Платні дороги + інше", uah(S.trip.tolls + S.trip.other), ""],
     ["Накладні "+fmt(S.ops.overhead_pct,0)+"%", uah(t.overhead), ""]
