@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Собівартість доставки — борд розрахунку</title>
+<style>
+:root{
+  --bg:#f5f6f8;--card:#fff;--ink:#1a1f26;--muted:#5d6775;--line:#e2e6eb;--accent:#0b63c5;--accent-soft:#e8f1fc;
+  --good:#1a7f37;--good-soft:#e6f4ea;--warn:#a15c00;--warn-soft:#fff4e0;--bad:#c62828;--bad-soft:#fdecec;
+  --demo:#fff7cc;--demo-line:#e8c64a;--shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08);
+  --r:12px;
+  --c1:#0b63c5;--c2:#2f8f4e;--c3:#c27c0e;--c4:#7a4fc4;--c5:#d1495b;--c6:#1597a8;--c7:#6b7280;--c8:#b5651d;--c9:#3d5a80;--c10:#8a9a2b;--c11:#9c6b98;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0f1318;--card:#171c23;--ink:#e7ebf0;--muted:#9aa5b4;--line:#2a313b;--accent:#5aa2ff;--accent-soft:#16263b;
+  --good:#4cc26e;--good-soft:#13261a;--warn:#f0a63c;--warn-soft:#2b2010;--bad:#ff6b6b;--bad-soft:#2d1515;--demo:#3a3313;--demo-line:#8a7520;--shadow:none}
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+a{color:var(--accent)}
+header{background:var(--card);border-bottom:1px solid var(--line);padding:14px 18px}
+.hwrap{max-width:1280px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+h1{font-size:20px;margin:0}
+.sub{color:var(--muted);font-size:13px}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+button,.btn{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 10px;border-radius:8px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+main{max-width:1280px;margin:0 auto;padding:14px 18px 60px}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;box-shadow:var(--shadow)}
+.kpi .l{font-size:12px;color:var(--muted)}
+.kpi .v{font-size:20px;font-weight:700;white-space:nowrap}
+.kpi .s{font-size:11px;color:var(--muted)}
+.kpi.main{border-color:var(--accent);background:var(--accent-soft)}
+nav.tabs{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;gap:6px;overflow-x:auto;padding:6px 0 10px;scrollbar-width:thin}
+nav.tabs button{white-space:nowrap;border-radius:999px;padding:7px 12px}
+nav.tabs button[aria-selected=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+section.tab{display:none}
+section.tab.on{display:block}
+.grid2>*,.grid3>*{min-width:0}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;box-shadow:var(--shadow);margin-bottom:12px}
+.card h2{font-size:16px;margin:0 0 10px}
+.card h3{font-size:14px;margin:14px 0 6px}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.bluf{border-left:4px solid var(--accent);background:var(--accent-soft);padding:12px 14px;border-radius:8px;margin-bottom:12px}
+.bluf b{font-size:15px}
+.note{background:var(--warn-soft);border:1px solid var(--line);border-left:4px solid var(--warn);padding:10px 12px;border-radius:8px;font-size:13px;margin-bottom:12px}
+.ok{background:var(--good-soft);border-left:4px solid var(--good)}
+.badbox{background:var(--bad-soft);border-left:4px solid var(--bad)}
+fieldset{border:1px solid var(--line);border-radius:10px;padding:10px 12px 4px;margin:0 0 12px;min-width:0}
+legend{font-weight:600;padding:0 6px}
+.f{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:8px;align-items:center;padding:5px 0;border-bottom:1px dashed var(--line)}
+.f:last-child{border-bottom:0}
+.f label{font-size:13px}
+.f .h{display:block;font-size:11px;color:var(--muted);line-height:1.35}
+.inp{display:flex;align-items:center;gap:4px}
+.inp input[type=text],.inp select{width:100%;font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--ink);text-align:right}
+.inp select{text-align:left}
+.inp .u{font-size:11px;color:var(--muted);min-width:42px}
+.f.demo .inp input,.f.demo .inp select{background:var(--demo);border-color:var(--demo-line)}
+.src{font-size:11px;text-decoration:none;margin-left:4px;border:1px solid var(--line);border-radius:6px;padding:0 4px;white-space:nowrap}
+.f.chk{grid-template-columns:minmax(0,1fr) auto}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:12px;color:var(--muted);font-weight:600;background:var(--bg)}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
+tr.hl td{background:var(--accent-soft)}
+.tw{overflow-x:auto}
+.bar{display:grid;grid-template-columns:150px minmax(0,1fr) 110px;gap:8px;align-items:center;font-size:13px;margin:4px 0}
+.bar .t{height:16px;background:var(--bg);border-radius:4px;overflow:hidden}
+.bar .t i{display:block;height:100%;border-radius:4px}
+.ladder{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.step{border-radius:10px;padding:10px;border:1px solid var(--line)}
+.step .v{font-size:19px;font-weight:700}
+.step .l{font-size:12px;color:var(--muted)}
+.s1{background:var(--bad-soft)}.s2{background:var(--warn-soft)}.s3{background:var(--good-soft)}.s4{background:var(--accent-soft)}
+.verdict{font-size:16px;font-weight:700;padding:10px 12px;border-radius:8px;margin-top:8px}
+.checklist label{display:flex;gap:8px;align-items:flex-start;padding:5px 0;border-bottom:1px dashed var(--line);font-size:13px;cursor:pointer}
+.checklist label:last-child{border-bottom:0}
+.checklist input{flex:0 0 auto;margin-top:2px}
+.pill{display:inline-block;font-size:11px;padding:1px 7px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.formula{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;overflow-x:auto;white-space:pre}
+ol.src-list{padding-left:20px;font-size:13px}
+ol.src-list li{margin-bottom:6px}
+.legend-demo{display:inline-block;width:12px;height:12px;background:var(--demo);border:1px solid var(--demo-line);border-radius:3px;vertical-align:-2px}
+details summary{cursor:pointer;font-weight:600}
+@media (max-width:1100px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.ladder{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:860px){.grid2,.grid3{grid-template-columns:1fr}}
+@media (max-width:560px){
+  main{padding:10px 10px 50px}header{padding:10px}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi .v{font-size:17px}
+  .f{grid-template-columns:minmax(0,1fr) 128px}
+  .bar{grid-template-columns:96px minmax(0,1fr) 84px;font-size:12px}
+  .ladder{grid-template-columns:1fr 1fr}.step .v{font-size:16px}
+}
+@media print{nav.tabs,.btns,header .btns{display:none}section.tab{display:block!important;page-break-inside:avoid}body{background:#fff}.card{box-shadow:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="hwrap">
+    <div>
+      <h1>🚚 Собівартість доставки — борд розрахунку</h1>
+      <div class="sub">Вартість 1 км · 1 години · рейсу · точки доставки → ціна для клієнта. Нормативи та ціни станом на <b>04.12.2026</b></div>
+    </div>
+    <div class="btns">
+      <select id="preset" aria-label="Пресет автомобіля" class="btn"></select>
+      <button id="bCopy" title="Скопіювати підсумок у буфер">📋 Підсумок</button>
+      <button id="bExport" title="Зберегти налаштування у файл">💾 Експорт</button>
+      <button id="bImport" title="Завантажити налаштування з файлу">📂 Імпорт</button>
+      <button id="bReset" title="Повернути значення пресету">↺ Скинути</button>
+      <button id="bPrint">🖨️ Друк</button>
+      <input type="file" id="fImport" accept="application/json" hidden>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="kpis" id="kpis"></div>
+
+  <nav class="tabs" role="tablist" id="tabs">
+    <button role="tab" data-t="overview">📊 Огляд</button>
+    <button role="tab" data-t="inputs">🚚 Авто і витрати</button>
+    <button role="tab" data-t="trip">🧭 Рейс</button>
+    <button role="tab" data-t="route">📦 Розвізний маршрут</button>
+    <button role="tab" data-t="quote">💬 Оголошення ціни</button>
+    <button role="tab" data-t="sens">📈 Чутливість</button>
+    <button role="tab" data-t="soft">🛠️ Програми і форуми</button>
+    <button role="tab" data-t="method">📚 Методика і джерела</button>
+  </nav>
+
+  <!-- ОГЛЯД -->
+  <section class="tab" id="t-overview">
+    <div class="bluf" id="bluf"></div>
+    <div class="note" id="demoNote"></div>
+    <div class="grid2">
+      <div class="card">
+        <h2>🧱 Структура собівартості 1 км</h2>
+        <div id="bars"></div>
+        <p class="small muted">Частка кожної статті в повній собівартості за місяць. Пальне — найнестабільніша стаття: середня ціна ДП у 2026 році коливалася від 81 (березень) до 102,52 грн/л (16.11).</p>
+      </div>
+      <div class="card">
+        <h2>📋 Зведена таблиця за місяць</h2>
+        <div class="tw"><table id="tblMonth"></table></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>🎯 Що з цього випливає</h2>
+      <ul id="insights"></ul>
+    </div>
+  </section>
+
+  <!-- ВВОДИ -->
+  <section class="tab" id="t-inputs">
+    <div class="note"><span class="legend-demo"></span> Жовті поля містять <b>демо-значення без джерела</b>, лише щоб перевірити формули. Замініть їх своїми фактичними даними. Позначка <span class="pill">🔗</span> означає, що значення взято з джерела (деталі у вкладці «Методика і джерела»). Для платника ПДВ усі витрати вводьте <b>без ПДВ</b>, крім ціни пального: її вводьте з АЗС, а ПДВ борд вирахує сам.</div>
+    <div class="grid2">
+      <div id="fieldsL"></div>
+      <div id="fieldsR"></div>
+    </div>
+  </section>
+
+  <!-- РЕЙС -->
+  <section class="tab" id="t-trip">
+    <div class="bluf" id="tripBluf"></div>
+    <div class="grid2">
+      <div>
+        <div id="fieldsTrip"></div>
+      </div>
+      <div>
+        <div class="card">
+          <h2>🧾 Калькуляція рейсу</h2>
+          <div class="tw"><table id="tblTrip"></table></div>
+        </div>
+        <div class="card">
+          <h2>⚖️ Оцінка пропозиції клієнта</h2>
+          <div id="offerBox"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- РОЗВІЗНИЙ МАРШРУТ -->
+  <section class="tab" id="t-route">
+    <div class="bluf" id="routeBluf"></div>
+    <div class="grid2">
+      <div>
+        <div id="fieldsRoute"></div>
+        <div class="card small">
+          <h2>ℹ️ Навіщо ця вкладка</h2>
+          Для дистрибуції (СТО, магазини, корпоративні клієнти) рахують не тільки ціну кілометра, а й <b>вартість однієї успішної доставки</b>, тобто «точки». Від неї залежить поріг безкоштовної доставки й мінімальне замовлення. Методика: вартість маршруту ÷ кількість <b>успішних</b> доставок (Locus, Upper, див. «Програми і форуми»).
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <h2>🧾 Економіка маршруту</h2>
+          <div class="tw"><table id="tblRoute"></table></div>
+        </div>
+        <div class="card">
+          <h2>🛒 Доставка vs розмір замовлення</h2>
+          <div class="tw"><table id="tblOrders"></table></div>
+          <p class="small muted">«Маржа після доставки» = валова маржа на товарі мінус вартість точки. Червоним позначено замовлення, на яких доставка «з'їдає» всю маржу.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ОГОЛОШЕННЯ ЦІНИ -->
+  <section class="tab" id="t-quote">
+    <div class="bluf"><b>Головне:</b> ціну оголошуйте від <b>повної собівартості рейсу</b> (з подачею, порожнім поверненням і накладними), а не від ціни пального чи «ринку». Ринкову ставку використовуйте лише для перевірки. Нижче показано чотири рівні ціни для поточного рейсу з вкладки «Рейс».</div>
+    <div class="card">
+      <h2>🪜 Сходинки ціни для поточного рейсу</h2>
+      <div class="ladder" id="ladder"></div>
+      <p class="small muted" id="ladderNote"></p>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h2>⛽ Паливне застереження (індексація ціни)</h2>
+        <div id="fieldsClause"></div>
+        <div id="clauseOut"></div>
+        <p class="small muted">Формула така сама, як у fuel surcharge у вантажоперевезеннях США: (поточна ціна − базова) ÷ витрата. Тут вона переведена в л/100 км. Запишіть у договорі <b>джерело ціни</b> (наприклад, середня ціна ДП за даними А-95 на дату рахунку) і <b>поріг</b> перегляду.</p>
+      </div>
+      <div class="card">
+        <h2>⏳ Відтермінування оплати</h2>
+        <div id="fieldsDefer"></div>
+        <div id="deferOut"></div>
+        <p class="small muted">Відтермінування означає, що ви кредитуєте клієнта. Додайте вартість грошей до ціни або попросіть передоплату чи коротший строк.</p>
+      </div>
+    </div>
+    <div class="grid3">
+      <div class="card checklist">
+        <h2>🅰️ Тариф / комерційна пропозиція клієнту</h2>
+        <div id="ckA"></div>
+      </div>
+      <div class="card checklist">
+        <h2>🅱️ Біржа (Lardi-Trans, Della): оголошення або відгук</h2>
+        <div id="ckB"></div>
+      </div>
+      <div class="card checklist">
+        <h2>🅲 Тендер (Prozorro, корпоративний, тендери біржі)</h2>
+        <div id="ckC"></div>
+      </div>
+    </div>
+    <p class="small muted">Чекліст — практичні рекомендації, складені на основі джерел із вкладки «Методика і джерела». Він не є юридичною консультацією. Умови тендерного договору перевіряйте з юристом.</p>
+  </section>
+
+  <!-- ЧУТЛИВІСТЬ -->
+  <section class="tab" id="t-sens">
+    <div class="bluf" id="sensBluf"></div>
+    <div class="grid2">
+      <div class="card">
+        <h2>⛽ Ціна пального → собівартість 1 км</h2>
+        <div class="tw"><table id="tblFuel"></table></div>
+      </div>
+      <div class="card">
+        <h2>🛣️ Пробіг за місяць → собівартість 1 км</h2>
+        <div class="tw"><table id="tblKm"></table></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>🎯 Беззбитковий пробіг</h2>
+      <div id="fieldsBE"></div>
+      <div id="beOut"></div>
+    </div>
+  </section>
+
+  <!-- ПРОГРАМИ І ФОРУМИ -->
+  <section class="tab" id="t-soft">
+    <div class="bluf"><b>Висновок:</b> усі розглянуті програми рахують однаково: <b>(постійні + змінні + водій) ÷ пробіг</b>. Відрізняються вони тим, звідки беруть факт (паливні картки, GPS, сервісні роботи) і чи враховують час, порожній пробіг та точки доставки. Борд поєднує ці підходи: двоставковий тариф «грн/км + грн/год», порожній пробіг, вартість точки й паливне застереження.</div>
+    <div class="card">
+      <h2>🛠️ Як рахують існуючі програмні продукти</h2>
+      <div class="tw"><table>
+        <thead><tr><th>Продукт</th><th>Тип</th><th>Як рахує / що враховує</th><th>Що взято в борд</th></tr></thead>
+        <tbody>
+          <tr><td><b>Lardi-Trans</b> «Розрахунок вартості маршруту»</td><td>UA біржа вантажів</td><td>Характеристики ТЗ, добова ставка водія, маршрут. Рахує пальне, платні дороги, пороми, залізницю й витрати на водія. Додано у 2025 році.</td><td>Платні дороги й добові окремими рядками рейсу</td></tr>
+          <tr><td><b>Lardi-Trans</b> аналітика цін на пальне</td><td>UA біржа</td><td>Поточні ціни на пальне та тренди для планування вартості рейсів</td><td>Поле ціни пального + паливне застереження</td></tr>
+          <tr><td><b>Fleetio</b></td><td>Fleet SaaS (США)</td><td>TCO = постійні + змінні. Вартість милі = TCO ÷ пробіг за рік.</td><td>Поділ на постійні та змінні</td></tr>
+          <tr><td><b>Geotab</b></td><td>Телематика</td><td>(Постійні + змінні + водій) ÷ пробіг, у розрізі класу ТЗ і пробігу</td><td>Водій окремим блоком, а не «в постійних»</td></tr>
+          <tr><td><b>Wialon Fleetrun</b> (Gurtam)</td><td>GPS + сервіс, поширений в UA</td><td>Вартість км у дашборді рахується з вартості закритих сервісних робіт від початку використання. Паливо показано окремо.</td><td>ТО/ремонт брати як факт робіт ÷ факт пробігу з GPS</td></tr>
+          <tr><td><b>ATRI</b> (методика, не софт)</td><td>Галузевий бенчмарк США</td><td>Маржинальна вартість милі з розбивкою «на авто» і «на водія». У 2025 році: $2,336/миля, з них пальне ≈ $0,48.</td><td>Структура статей; нагадування, що платні дороги й шини теж ростуть</td></tr>
+          <tr><td><b>Upper, Locus, Dynamics Mobile, DispatchIt</b></td><td>Last-mile / розвіз</td><td>Вартість точки = вартість маршруту ÷ <b>успішні</b> доставки. Неповне завантаження авто підвищує вартість кожної доставки.</td><td>Вкладка «Розвізний маршрут», % невдалих доставок</td></tr>
+          <tr><td><b>1С:Управление автотранспортом</b></td><td>Облікова система (рос.)</td><td>Розділ «Доходи і витрати»: розподіл витрат за авто й рейсами. <i>Російський продукт, в Україні під санкціями. Наведено лише як приклад методики, не рекомендую.</i></td><td>Ідея розподілу накладних на рейси</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h2>💬 Що кажуть на форумах перевізників</h2>
+        <ul class="small">
+          <li><b>Зарплату водія включайте в собівартість км.</b> На TruckersReport зауважують, що багато прикладів в інтернеті її не враховують.</li>
+          <li><b>Постійні витрати</b> — це все, що ви платите, навіть коли авто стоїть.</li>
+          <li><b>Порожній кілометр коштує так само, як завантажений</b> (паливо трохи менше, решта та сама). Тому одна ставка на всі кілометри.</li>
+          <li><b>Подачу до завантаження</b> вираховуйте з доходу рейсу й тоді дивіться ставку за завантажений км.</li>
+          <li><b>«Ставка за милю ніколи не показувала всієї картини».</b> Очікування, завантаження, пробки, перерви з'їдають час. Частина перевізників рахує ціну рейсу від <b>годин</b>.</li>
+          <li><b>Wialon-форум:</b> вартість км у Fleetrun рахується з робіт від старту використання, тому в перші місяці цифра нерепрезентативна.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h2>⚠️ Типові помилки (Lardi-Trans, 03.2026)</h2>
+        <ol class="small">
+          <li>Рахувати тільки пальне й зарплату, без амортизації, ремонту та страхування.</li>
+          <li>Застаріла ціна пального: дизель подорожчав на 10 грн/л за 3 місяці.</li>
+          <li>Забути про порожній пробіг на поверненні.</li>
+          <li>Недооцінити час водія (кордон, простої): закладайте запас 15–20%.</li>
+        </ol>
+        <p class="small">За даними Lardi-Trans, близько 40% малих і середніх перевізників працюють «на око» й не розуміють реальної прибутковості.</p>
+      </div>
+    </div>
+    <div class="card">
+      <h2>📉 Ринкові ставки 2026: орієнтир, не база для ціни</h2>
+      <div class="note badbox small"><b>Увага:</b> це ціни з сайтів перевізників та агрегаторів, а не статистика біржі. Розкид між джерелами для того самого класу авто досягає 2–4 разів (фура: від 20–25 до «від 58» грн/км). Відкритої статистики ставок Lardi-Trans чи Della знайти <b>не вдалося</b>. Свою ціну беріть із собівартості, а ринок дивіться на конкретному напрямку в біржі на дату рейсу.</div>
+      <div class="tw"><table>
+        <thead><tr><th>Джерело (дата)</th><th>Малотоннажні / бус</th><th>5 т</th><th>10 т</th><th>Фура 20–22 т</th><th>Примітка</th></tr></thead>
+        <tbody>
+          <tr><td>thecargopro.com (березень 2026)</td><td class="n">14–18</td><td class="n" colspan="2">18–22 (до 10 т)</td><td class="n">20–25</td><td>без ПДВ</td></tr>
+          <tr><td>44.ua (2026)</td><td class="n">28–35 (до 2 т)</td><td class="n">38–44</td><td class="n">43–50</td><td class="n">—</td><td>огляд ринку</td></tr>
+          <tr><td>don-trans.com (2026)</td><td class="n">від 25 (1,5 т)</td><td class="n">від 30</td><td class="n">від 33</td><td class="n">від 48</td><td>генеральний вантаж</td></tr>
+          <tr><td>avtoceh.com (2026)</td><td class="n">бус від 14</td><td class="n">від 34 (5–8 т)</td><td class="n">від 47 (10–15 т)</td><td class="n">від 58</td><td>без ПДВ, мін. рейс від 6–10 тис. грн</td></tr>
+          <tr><td>gruzoperevozki.net.ua (2026)</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">32–38 (Київ↔Львів)</td><td>напрямки, +10–20% села</td></tr>
+        </tbody>
+      </table></div>
+      <p class="small muted">Одиниці: грн/км.</p>
+    </div>
+  </section>
+
+  <!-- МЕТОДИКА -->
+  <section class="tab" id="t-method">
+    <div class="card">
+      <h2>🧮 Формули, які використовує борд</h2>
+<div class="formula">1) Змінні на 1 км (авто):
+   Пальне/км = Витрата л/100 × (1 + надбавки%) ÷ 100 × Ціна пального (без ПДВ для платника)
+   + AdBlue/км + Шини/км (комплект ÷ ресурс) + ТО і ремонт/км + Амортизація/км (якщо «за пробігом»)
+
+2) Постійні за місяць (авто):
+   Амортизація (якщо «за часом») = (Вартість − Залишкова) ÷ (років × 12)
+   Вартість капіталу = (Вартість + Залишкова) ÷ 2 × % річних ÷ 12
+   + Страхування ÷ 12 + Інші постійні
+
+3) Водій за місяць = Брутто + Премії + ЄСВ 22% (не менше 22% від МЗП 8 647 грн)
+   Якщо введено суму «на руки»: Брутто = На руки ÷ 0,77 (ПДФО 18% + військовий збір 5%)
+   Добові = ставка × днів
+
+4) Накладні = % від прямих витрат (диспетчер, офіс, бухгалтерія, зв'язок, GPS-сервіс)
+
+5) Повна собівартість 1 км = (Змінні × км + Постійні + Водій + Добові) × (1 + Накладні%) ÷ км
+   1 км з вантажем = Повна ÷ (1 − частка порожнього пробігу)
+   1 година = Повна за місяць ÷ (робочі дні × години)
+
+6) Двоставковий тариф (для рейсів і маршрутів):
+   Cz, грн/км  = Змінні/км × (1 + Накладні%)
+   Cp, грн/год = (Постійні авто + Водій) × (1 + Накладні%) ÷ години на місяць
+   Рейс = Cz × км (подача + з вантажем + повернення) + Cp × години × (1 + запас%)
+        + (Добові + Платні дороги + Інше) × (1 + Накладні%)
+
+7) Ціна: Беззбитковість = Рейс; Цільова = Рейс × (1 + Маржа%) × (1 + % річних × дні ÷ 365); з ПДВ × 1,2
+   Нижня межа (лише догруз/зворотний) = змінні витрати рейсу без зарплати й постійних
+
+8) Точка доставки = Вартість маршруту ÷ (точки × (1 − % невдалих))
+   Поріг безкоштовної доставки = Вартість точки ÷ Валова маржа%
+
+9) Паливне застереження, грн/км = (Поточна ціна − Базова) ÷ 1,2 [для платника ПДВ] × л/км</div>
+      <p class="small muted">Двоставкова модель (змінні на 1 км + постійні на 1 годину роботи) відповідає підходу в українській галузевій літературі (Вісник ВНТУ, 2021). Загальна формула «(постійні + змінні + водій) ÷ пробіг» відповідає Fleetio, Geotab і ATRI.</p>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h2>📏 Нормативи та обов'язкові платежі (Україна, 2026)</h2>
+        <table>
+          <tbody>
+            <tr><td>Мінімальна зарплата 2026</td><td class="n">8 647 грн</td></tr>
+            <tr><td>ЄСВ роботодавця</td><td class="n">22%</td></tr>
+            <tr><td>Мінімальний ЄСВ</td><td class="n">1 902,34 грн</td></tr>
+            <tr><td>Макс. база ЄСВ (20 МЗП)</td><td class="n">172 940 грн</td></tr>
+            <tr><td>Утримання з працівника: ПДФО + ВЗ</td><td class="n">18% + 5%</td></tr>
+            <tr><td>ПДВ</td><td class="n">20%</td></tr>
+            <tr><td>Норма палива на транспортну роботу (дизель / бензин)</td><td class="n">1,3 / 2,0 л на 100 т·км</td></tr>
+          </tbody>
+        </table>
+        <ul class="small">
+          <li><b>Норми №43 (1998) скасовано</b> наказом Мінінфраструктури №1011 від 01.11.2023. На заміну ДП «ДержавтотрансНДІпроект» (insat.org.ua) розробив <b>Методичні рекомендації з нормування витрат палива</b>. Вони дуже схожі на Норми №43 і містять нові норми для 169 моделей. Надбавку за міські умови поширено на промзони (до 5%).</li>
+          <li><b>Подорожній лист</b> станом на 2026 рік не обов'язковий, типові форми скасовано. Проте його (або власну форму) широко використовують для обліку пробігу й списання пального.</li>
+          <li><b>Податкова амортизація:</b> мінімальний строк для групи 5 «Транспортні засоби» становить 5 років (ст. 138 ПКУ). Для управлінської собівартості беріть реальний строк і ціну продажу.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h2>🧪 Перевірка формул на прикладі Lardi-Trans</h2>
+        <p class="small">Рейс Київ–Варшава–Київ, 1 400 км, Mercedes-Benz Actros, 30 л/100 км, дизель 81 грн/л (березень 2026):</p>
+        <table>
+          <tbody>
+            <tr><td>Пальне 1 400 × 30 ÷ 100 × 81</td><td class="n">34 020</td></tr>
+            <tr><td>Водій (1 500 × 2 + 400 × 2) × 1,22</td><td class="n">4 636 <span class="pill">у статті 5 368</span></td></tr>
+            <tr><td>Амортизація 2 грн/км</td><td class="n">2 800</td></tr>
+            <tr><td>Платні дороги 700 × 0,40 € × 42</td><td class="n">11 760</td></tr>
+            <tr><td>ТО</td><td class="n">1 400</td></tr>
+            <tr><td>Накладні 12%</td><td class="n">6 642</td></tr>
+            <tr class="tot"><td>Разом (за статтею)</td><td class="n">61 990</td></tr>
+            <tr><td>Ціна з маржею 20%</td><td class="n">74 388 <span class="pill">у статті 74 400</span></td></tr>
+          </tbody>
+        </table>
+        <p class="small muted">⚠️ У статті рядок «Водій» не відповідає власним вхідним даним: має бути 4 636, а не 5 368 грн. Тоді разом ≈ 61 170 грн. Борд рахує водія за формулою, а не переносить цифру зі статті.</p>
+      </div>
+    </div>
+    <div class="card">
+      <h2>🔗 Джерела (дата актуальності)</h2>
+      <ol class="src-list">
+        <li id="src-lardi">Lardi-Trans. «Як правильно розрахувати собівартість вантажоперевезення», 24.03.2026: статті витрат, надбавки до палива, добові 300–500 грн, ЄСВ 22%, ТО 0,8–1,2 грн/км, шини 40–60 тис. грн / 80–100 тис. км, накладні 12%, маржа 20%, запас часу 15–20%, повернення з покриттям 60–70% краще за порожній пробіг. — <a href="https://lardi-trans.de/en/news/kak-pravilno-rasschitat-sebestoimost-gruzoperevozki/" target="_blank" rel="noopener">lardi-trans.de</a></li>
+        <li>Lardi-Trans. Route Cost Calculation (сторінка інструменту; новина від 06.08.2025). — <a href="https://lardi-trans.de/en/costCalculation/" target="_blank" rel="noopener">costCalculation</a>, <a href="https://lardi-trans.by/en/news/route-cost-calculation-new-feature-on-lardi-trans/" target="_blank" rel="noopener">новина</a>; тендери на біржі (перемагає найнижча ціна): <a href="https://lardi-trans.by/en/gruz/" target="_blank" rel="noopener">lardi-trans.by/en/gruz</a>; аналітика пального: <a href="https://lardi-trans.by/en/news/fuel-price-analytics-updated/" target="_blank" rel="noopener">новина</a></li>
+        <li id="src-fuel">Ціни на дизель: середня 94,64 грн/л, 02.12.2026 — <a href="https://znaj.org/cziny-na-palne/" target="_blank" rel="noopener">znaj.org</a>; мережі 02.12.2026 (ОККО/WOG 98,90, Укрнафта 93,90, UPG 94,62) — <a href="https://kstati.dp.ua/uk/ekonomika/cini-na-azs-u-kamyanskomu-na-ranok-2-grudnya" target="_blank" rel="noopener">kstati.dp.ua</a>; за місяць дизель подешевшав на 8–11,60 грн/л — <a href="https://glavcom.ua/economics/personal-money/tsini-na-palne-2-hrudnja-2026-roku-skilki-koshtujut-benzin-dizel-ta-haz-na-azs-1159398.html" target="_blank" rel="noopener">Главком</a>; 16.11.2026 середня 102,52 грн/л — <a href="https://kurs.com.ua/novost/1488568-ogljad-cin-na-azs-dizel-deshevshae-a-premialnii-benzin-znovu-pishov-vgoru" target="_blank" rel="noopener">Курс України (дані А-95)</a></li>
+        <li id="src-esv">МЗП 8 647 грн, мінімальний ЄСВ 1 902,34 грн, макс. база 172 940 грн (2026) — <a href="https://news.dtkt.ua/state/laws-and-regulations/103155-iakimi-budut-minimalna-zarplata-i-prozitkovii-minimum-u-2026-roci-a-takoz-insi-vazlivi-pokazniki" target="_blank" rel="noopener">dtkt.ua</a>, <a href="https://buhplatforma.com.ua/article/18422-minimalna-zarplata-2026-skilky-platytymut-iak-zminiatsia-podatky-i-chysti-vyplaty" target="_blank" rel="noopener">buhplatforma</a>; ПДФО 18% і військовий збір 5% — <a href="https://vikna.tv/dlia-tebe/robota/minimalna-zarplata-u-2026-roczi-shho-vidomo-pro-pidvyshhennya/" target="_blank" rel="noopener">vikna.tv</a></li>
+        <li id="src-salary">Work.ua, жовтень 2026: водій кат. C — 50 000 грн (медіана, Україна, 2 551 вакансія), Київ — 57 500 грн; водій вантажного фургона — 40 000 грн (за резюме). — <a href="https://www.work.ua/en/salary-driver+category+C" target="_blank" rel="noopener">кат. C</a>, <a href="https://www.work.ua/en/salary-kyiv-driver+category+c/" target="_blank" rel="noopener">Київ</a>, <a href="https://www.work.ua/en/salary-khmelnytskyi-cargo+van+driver/?count=by-resumes" target="_blank" rel="noopener">фургон</a>. <i>Чи це брутто чи «на руки», Work.ua не уточнює. У борді є перемикач.</i></li>
+        <li>Скасування Норм №43 (наказ №1011 від 01.11.2023) і Методрекомендації insat.org.ua — <a href="https://buhgalter911.com/uk/news/news-1075860.html" target="_blank" rel="noopener">buhgalter911</a>; чинні з 17.11.2023, промзони до 5% — <a href="https://i.factor.ua/journals/bb/2023/december/issue-47/article-127346.html" target="_blank" rel="noopener">i.factor</a>; 1,3 л/100 т·км — <a href="https://i.factor.ua/ukr/journals/bb/2009/may/issue-18/article-70945.html" target="_blank" rel="noopener">i.factor</a>; подорожній лист 2026 — <a href="https://news.dtkt.ua/accounting/primary-documents/107252-podoroznii-list-dlia-obliku-roboti-avtotransportu-u-2026-r-oboviazkovi-rekviziti-zrazok-i-priklad-zapovnennia" target="_blank" rel="noopener">dtkt.ua</a></li>
+        <li>Лебідь І. Г. та ін. Вісник ВНТУ, 2021, №1: змінні витрати на 1 км і постійні на 1 годину роботи. — <a href="https://visnyk.vntu.edu.ua/index.php/visnyk/article/download/2587/2449" target="_blank" rel="noopener">visnyk.vntu.edu.ua</a></li>
+        <li>ATRI, «Analysis of the Operational Costs of Trucking: 2026 Update», 15.07.2026: $2,336/миля у 2025 році, без пального $1,854. — <a href="https://truckingresearch.org/2026/07/new-atri-report-details-accelerating-costs-and-low-profitability-despite-cuts/" target="_blank" rel="noopener">truckingresearch.org</a>; пальне $0,482/миля — <a href="https://www.fleetowner.com/operations/article/55392569/atri-report-breaks-down-class-8-truck-operating-costs-by-region-and-expense-category" target="_blank" rel="noopener">FleetOwner</a>; платні дороги 4,3 ц, шини 5 ц/миля — <a href="https://www.ttnews.com/articles/atri-truck-costs-2025" target="_blank" rel="noopener">TTNews</a>. <i>Цифру 40,4 ц/миля різні видання приписують різним статтям (ремонт або лізинг), тому вона не використовується.</i></li>
+        <li>Fleetio — <a href="https://www.fleetio.com/blog/trucking-cost-per-mile-calculator-how-to-determine-your-total-cost-of-ownership" target="_blank" rel="noopener">CPM і TCO</a>; Geotab — <a href="https://www.geotab.com/blog/trucking-cost-per-mile-calculator/" target="_blank" rel="noopener">cost per mile</a>; Wialon Fleetrun — <a href="https://forum.wialon.com/viewtopic.php?pid=178144" target="_blank" rel="noopener">форум</a>, <a href="https://help.wialon.com/en/fleetrun/user-guide/user-interface/dashboard" target="_blank" rel="noopener">дашборд</a>; 1С:УАТ — <a href="https://its.1c.ru/db/uatstd22/content/1234/hdoc" target="_blank" rel="noopener">зміст документації</a></li>
+        <li>Last-mile: Upper «Cost to Serve», 21.09.2026 — <a href="https://www.upperinc.com/blog/cost-to-serve/" target="_blank" rel="noopener">upperinc.com</a>; Locus — <a href="https://locus.sh/blogs/cost-per-drop-peak-season-density-north-america/" target="_blank" rel="noopener">cost per drop</a>; Dynamics Mobile (бенчмарк €3–4 за доставку для МСБ ЄС, понад €6 у B2B — сигнал проблем зі щільністю) — <a href="https://dynamicsmobile.com/tools/delivery-cost-calculator" target="_blank" rel="noopener">калькулятор</a>; DispatchIt — <a href="https://www.dispatchit.com/blog/your-fleet-costs-might-be-higher-than-you-think" target="_blank" rel="noopener">утилізація</a></li>
+        <li>Форуми: TruckersReport — <a href="https://www.thetruckersreport.com/truckingindustryforum/posts/10550098" target="_blank" rel="noopener">постійні витрати / порожні милі</a>, <a href="https://www.thetruckersreport.com/truckingindustryforum/posts/10549999" target="_blank" rel="noopener">зарплата в CPM</a>, <a href="https://www.thetruckersreport.com/truckingindustryforum/goto/post?id=6365867" target="_blank" rel="noopener">подача з доходу</a>, <a href="https://www.thetruckersreport.com/truckingindustryforum/posts/13426383/" target="_blank" rel="noopener">«per mile — не вся картина»</a>, <a href="https://www.thetruckersreport.com/truckingindustryforum/posts/13429863/" target="_blank" rel="noopener">розрахунок від годин</a></li>
+        <li>Паливне застереження: FreightWaves — <a href="https://www.freightwaves.com/checkpoint/fuel-surcharge-in-trucking/" target="_blank" rel="noopener">fuel surcharge</a>; OOIDA — <a href="https://www.ooida.com/trucking-tools/fuel-surcharge-calculator/" target="_blank" rel="noopener">калькулятор</a></li>
+        <li>Ринкові ставки 2026 (сайти перевізників): <a href="https://thecargopro.com/news/yak-rozrakhuvaty-vartist-vantazhoperevezennya" target="_blank" rel="noopener">thecargopro</a>, <a href="https://www.44.ua/news/4102645/rinok-vantaznih-perevezen-ukraini-2026-analiz-tarifi-tendencii-ta-prognozi" target="_blank" rel="noopener">44.ua</a>, <a href="https://don-trans.com/freight-transport-ukraine/" target="_blank" rel="noopener">don-trans</a>, <a href="https://avtoceh.com/vartist-vantazhoperevezen/" target="_blank" rel="noopener">avtoceh</a>, <a href="https://www.gruzoperevozki.net.ua/skilky-koshtuie-perevezennia-vantazhu-po-ukraini-formula-tsiny-pryklady-marshrutiv/" target="_blank" rel="noopener">gruzoperevozki.net.ua</a></li>
+      </ol>
+      <p class="small muted">Чого знайти не вдалося: відкритої статистики середніх ставок Lardi-Trans чи Della в грн/км, а також офіційних даних про типову витрату пального для конкретних моделей фургонів (вона є в Методрекомендаціях insat.org.ua, але повний текст у відкритому доступі не перевірено). Тому для фургона в пресеті стоять демо-значення.</p>
+    </div>
+  </section>
+</main>
+
+<script>
+"use strict";
+const MZP = 8647, ESV_MIN = 1902.34, NET_K = 0.77, VAT = 0.20;
+const LS_KEY = "deliveryCostBoard.v1";
+
+const PRESETS = {
+  van: {
+    title: "Фургон до 3,5 т (демо)",
+    veh:{name:"Фургон до 3,5 т",payload_t:1.5,price:1500000,residual_pct:30,dep_method:"years",life_km:300000,life_years:5,capital_rate:0,
+         cons:11,corr_load:0,corr_winter:0,corr_city:0,fuel_price:94.64,adblue_pct:0,adblue_price:0,maint_km:1.5,tire_set_cost:24000,tire_life_km:60000,
+         insurance_year:15000,other_fixed:1500},
+    driver:{salary:40000,salary_is_net:true,bonus:0,esv_pct:22,per_diem:0,per_diem_days:0,work_days:22,hours_day:9},
+    ops:{km_month:4000,empty_pct:0,overhead_pct:12,margin_pct:20,vat_payer:true},
+    trip:{km_to_load:15,km_loaded:120,km_return_empty:120,speed:45,load_hours:1,wait_hours:0.5,stops:1,stop_min:0,buffer_pct:15,tolls:0,other:0,per_diem_on:false,market_rate_km:0,offer_price:0,offer_vat:false},
+    route:{routes_month:22,km_route:180,hours_route:9,stops:18,fail_pct:5,order_value:3000,gm_pct:25},
+    clause:{base_fuel:94.64},
+    defer:{days:0,rate:0},
+    be:{price_km:0}
+  },
+  truck: {
+    title: "Фура 20 т (приклад Lardi-Trans, 03.2026)",
+    veh:{name:"Фура 20 т (Actros, приклад Lardi)",payload_t:20,price:2000000,residual_pct:0,dep_method:"km",life_km:1000000,life_years:5,capital_rate:0,
+         cons:30,corr_load:0,corr_winter:0,corr_city:0,fuel_price:94.64,adblue_pct:0,adblue_price:0,maint_km:1.0,tire_set_cost:50000,tire_life_km:90000,
+         insurance_year:0,other_fixed:0},
+    driver:{salary:33000,salary_is_net:false,bonus:0,esv_pct:22,per_diem:400,per_diem_days:0,work_days:22,hours_day:10},
+    ops:{km_month:10000,empty_pct:0,overhead_pct:12,margin_pct:20,vat_payer:true},
+    trip:{km_to_load:0,km_loaded:700,km_return_empty:700,speed:70,load_hours:2,wait_hours:0,stops:2,stop_min:0,buffer_pct:15,tolls:11760,other:0,per_diem_on:true,market_rate_km:0,offer_price:0,offer_vat:false},
+    route:{routes_month:22,km_route:300,hours_route:10,stops:6,fail_pct:0,order_value:20000,gm_pct:20},
+    clause:{base_fuel:94.64},
+    defer:{days:0,rate:0},
+    be:{price_km:0}
+  },
+  empty: {
+    title: "Порожній шаблон (свої дані)",
+    veh:{name:"Мій автомобіль",payload_t:0,price:0,residual_pct:0,dep_method:"years",life_km:0,life_years:5,capital_rate:0,
+         cons:0,corr_load:0,corr_winter:0,corr_city:0,fuel_price:94.64,adblue_pct:0,adblue_price:0,maint_km:0,tire_set_cost:0,tire_life_km:0,
+         insurance_year:0,other_fixed:0},
+    driver:{salary:0,salary_is_net:false,bonus:0,esv_pct:22,per_diem:0,per_diem_days:0,work_days:22,hours_day:8},
+    ops:{km_month:0,empty_pct:0,overhead_pct:0,margin_pct:0,vat_payer:true},
+    trip:{km_to_load:0,km_loaded:0,km_return_empty:0,speed:50,load_hours:0,wait_hours:0,stops:0,stop_min:0,buffer_pct:0,tolls:0,other:0,per_diem_on:false,market_rate_km:0,offer_price:0,offer_vat:false},
+    route:{routes_month:22,km_route:0,hours_route:0,stops:0,fail_pct:0,order_value:0,gm_pct:0},
+    clause:{base_fuel:94.64},
+    defer:{days:0,rate:0},
+    be:{price_km:0}
+  }
+};
+
+/* Поля з демо-значеннями (без джерела) для кожного пресету */
+const DEMO = {
+  van:["veh.payload_t","veh.price","veh.residual_pct","veh.life_years","veh.cons","veh.maint_km","veh.tire_set_cost","veh.tire_life_km","veh.insurance_year","veh.other_fixed","driver.hours_day","ops.km_month",
+       "trip.km_to_load","trip.km_loaded","trip.km_return_empty","trip.speed","trip.load_hours","trip.wait_hours","route.km_route","route.hours_route","route.stops","route.fail_pct","route.order_value","route.gm_pct"],
+  truck:["driver.hours_day","ops.km_month","trip.speed","trip.load_hours","route.km_route","route.hours_route","route.stops","route.order_value","route.gm_pct"],
+  empty:[]
+};
+
+/* Значення з джерелом */
+const SRC = {
+  "veh.fuel_price":["Середня ціна ДП 94,64 грн/л на 02.12.2026 (A-95 / znaj.org). Ціна з ПДВ, з АЗС.","#src-fuel"],
+  "driver.esv_pct":["ЄСВ роботодавця 22%, мінімальний внесок 1 902,34 грн (2026)","#src-esv"],
+  "driver.salary":["Work.ua, жовтень 2026: водій кат. C — 50 000 грн (медіана); водій фургона — 40 000 грн (резюме); Lardi-пресет — 1 500 грн/день × 22 дні","#src-salary"],
+  "ops.overhead_pct":["Lardi-Trans: накладні 12% від прямих витрат (приклад, 03.2026)","#src-lardi"],
+  "ops.margin_pct":["Lardi-Trans: маржа 20% (приклад, 03.2026)","#src-lardi"],
+  "veh.maint_km":["Lardi-Trans: ТО і ремонт 0,8–1,2 грн/км (фура, 03.2026)","#src-lardi"],
+  "veh.tire_set_cost":["Lardi-Trans: комплект шин 40–60 тис. грн (фура)","#src-lardi"],
+  "veh.tire_life_km":["Lardi-Trans: заміна шин кожні 80–100 тис. км (фура)","#src-lardi"],
+  "veh.corr_load":["Lardi-Trans: завантаження +15–25%, зима +10%, гори до +30%","#src-lardi"],
+  "veh.corr_winter":["Lardi-Trans: зима +10%","#src-lardi"],
+  "driver.per_diem":["Lardi-Trans: добові 300–500 грн/день","#src-lardi"],
+  "trip.buffer_pct":["Lardi-Trans: запас часу 15–20% (кордон, простої)","#src-lardi"],
+  "veh.life_km":["Lardi-Trans: фура 2 млн грн / 1 млн км = 2 грн/км","#src-lardi"],
+  "veh.cons":["Lardi-Trans: Actros 30 л/100 км (приклад)","#src-lardi"],
+  "trip.tolls":["Lardi-Trans: Київ–Варшава 700 км × 0,40 €/км × 42 грн/€ = 11 760 грн","#src-lardi"]
+};
+const SRC_BY_PRESET = { /* джерело показується лише якщо значення відповідає пресету з джерела */
+  truck:["veh.maint_km","veh.tire_set_cost","veh.tire_life_km","veh.life_km","veh.cons","trip.tolls","driver.per_diem","driver.salary"],
+  van:["driver.salary"], empty:[]
+};
+const SRC_ALWAYS = ["veh.fuel_price","driver.esv_pct","ops.overhead_pct","ops.margin_pct","veh.corr_load","veh.corr_winter","trip.buffer_pct"];
+
+/* Схема полів */
+const F_L = [
+ {g:"🚚 Автомобіль", it:[
+  {k:"veh.name",l:"Назва / модель",t:"text"},
+  {k:"veh.payload_t",l:"Вантажопідйомність",u:"т"},
+  {k:"veh.price",l:"Вартість авто (без ПДВ для платника)",u:"грн"},
+  {k:"veh.residual_pct",l:"Залишкова вартість при продажу",u:"%"},
+  {k:"veh.dep_method",l:"Амортизація",t:"select",o:[["km","за пробігом (змінна)"],["years","за часом (постійна)"]]},
+  {k:"veh.life_km",l:"Ресурс до продажу/списання",u:"км",show:s=>s.veh.dep_method==="km"},
+  {k:"veh.life_years",l:"Строк використання",u:"років",show:s=>s.veh.dep_method==="years"},
+  {k:"veh.capital_rate",l:"Вартість капіталу / % лізингу",u:"% річн.",h:"Відсоток кредиту чи лізингу або дохід, який ви втрачаєте, тримаючи гроші в авто. Рахується від середньої вартості."}
+ ]},
+ {g:"⛽ Пальне і витратні матеріали", it:[
+  {k:"veh.cons",l:"Фактична витрата пального",u:"л/100км",h:"Беріть з паливних карток або GPS за 2–3 місяці"},
+  {k:"veh.corr_load",l:"Надбавка: завантаження",u:"%",h:"Якщо фактична витрата виміряна порожнім"},
+  {k:"veh.corr_winter",l:"Надбавка: зима",u:"%"},
+  {k:"veh.corr_city",l:"Надбавка: місто / пробки",u:"%"},
+  {k:"veh.fuel_price",l:"Ціна пального на АЗС (з ПДВ)",u:"грн/л"},
+  {k:"veh.adblue_pct",l:"AdBlue від витрати пального",u:"%",h:"Лише для дизелів із SCR"},
+  {k:"veh.adblue_price",l:"Ціна AdBlue",u:"грн/л"},
+  {k:"veh.maint_km",l:"ТО і ремонт",u:"грн/км",h:"Факт робіт і запчастин за рік ÷ пробіг за рік"},
+  {k:"veh.tire_set_cost",l:"Комплект шин",u:"грн"},
+  {k:"veh.tire_life_km",l:"Ресурс шин",u:"км"}
+ ]}
+];
+const F_R = [
+ {g:"🛡️ Постійні витрати авто", it:[
+  {k:"veh.insurance_year",l:"Страхування (ОСЦПВ + КАСКО + вантаж)",u:"грн/рік"},
+  {k:"veh.other_fixed",l:"Інші постійні: GPS, тахограф, стоянка, податки, мийка",u:"грн/міс"}
+ ]},
+ {g:"👤 Водій", it:[
+  {k:"driver.salary",l:"Зарплата водія",u:"грн/міс"},
+  {k:"driver.salary_is_net",l:"Сума вказана «на руки» (переведу в брутто ÷ 0,77)",t:"chk"},
+  {k:"driver.bonus",l:"Премії, доплати (брутто)",u:"грн/міс"},
+  {k:"driver.esv_pct",l:"ЄСВ роботодавця",u:"%"},
+  {k:"driver.per_diem",l:"Добові",u:"грн/день"},
+  {k:"driver.per_diem_days",l:"Днів відряджень на місяць",u:"днів",h:"Для місячного розрахунку. У рейсі добові рахуються за днями рейсу."},
+  {k:"driver.work_days",l:"Робочих днів на місяць",u:"днів"},
+  {k:"driver.hours_day",l:"Оплачуваних годин на день",u:"год"}
+ ]},
+ {g:"📊 Режим роботи і ціна", it:[
+  {k:"ops.km_month",l:"Пробіг за місяць (усього)",u:"км"},
+  {k:"ops.empty_pct",l:"Частка порожнього пробігу",u:"%",h:"Подача + повернення без вантажу"},
+  {k:"ops.overhead_pct",l:"Накладні (диспетчер, офіс, облік)",u:"%"},
+  {k:"ops.margin_pct",l:"Цільова маржа",u:"%"},
+  {k:"ops.vat_payer",l:"Ми платник ПДВ",t:"chk"}
+ ]}
+];
+const F_TRIP = [
+ {g:"🧭 Параметри рейсу", it:[
+  {k:"trip.km_to_load",l:"Подача до завантаження (порожній)",u:"км"},
+  {k:"trip.km_loaded",l:"Пробіг з вантажем (оплачуваний)",u:"км"},
+  {k:"trip.km_return_empty",l:"Повернення порожнім",u:"км",h:"0, якщо є зворотне завантаження"},
+  {k:"trip.speed",l:"Середня швидкість",u:"км/год"},
+  {k:"trip.load_hours",l:"Завантаження + розвантаження",u:"год"},
+  {k:"trip.wait_hours",l:"Очікування, кордон, простої",u:"год"},
+  {k:"trip.stops",l:"Кількість точок",u:"шт"},
+  {k:"trip.stop_min",l:"Хвилин на точку",u:"хв"},
+  {k:"trip.buffer_pct",l:"Запас часу",u:"%"},
+  {k:"trip.tolls",l:"Платні дороги, пороми",u:"грн"},
+  {k:"trip.other",l:"Інше: паркування, пропуски, мийка",u:"грн"},
+  {k:"trip.per_diem_on",l:"Нараховувати добові водію",t:"chk"}
+ ]},
+ {g:"💬 Ринок і пропозиція", it:[
+  {k:"trip.market_rate_km",l:"Ринкова ставка на напрямку (біржа)",u:"грн/км",h:"Подивіться схожі оголошення на Lardi/Della на дату рейсу"},
+  {k:"trip.offer_price",l:"Ціна, яку пропонує клієнт",u:"грн"},
+  {k:"trip.offer_vat",l:"Ціна клієнта вказана з ПДВ",t:"chk"},
+  {k:"defer.days",l:"Відтермінування оплати",u:"днів"},
+  {k:"defer.rate",l:"Вартість грошей (кредит/овердрафт)",u:"% річн."}
+ ]}
+];
+const F_ROUTE = [
+ {g:"📦 Розвізний маршрут (день)", it:[
+  {k:"route.routes_month",l:"Маршрутів на місяць",u:"шт"},
+  {k:"route.km_route",l:"Пробіг маршруту",u:"км"},
+  {k:"route.hours_route",l:"Тривалість маршруту",u:"год"},
+  {k:"route.stops",l:"Точок (клієнтів) на маршруті",u:"шт"},
+  {k:"route.fail_pct",l:"Невдалі доставки / повернення",u:"%"},
+  {k:"route.order_value",l:"Середнє замовлення (без ПДВ)",u:"грн"},
+  {k:"route.gm_pct",l:"Валова маржа на товарі",u:"%"}
+ ]}
+];
+const F_CLAUSE = [{g:null,it:[{k:"clause.base_fuel",l:"Базова ціна пального в договорі (з ПДВ)",u:"грн/л"}]}];
+const F_DEFER = [{g:null,it:[{k:"defer.days",l:"Відтермінування",u:"днів"},{k:"defer.rate",l:"Вартість грошей",u:"% річн."}]}];
+const F_BE = [{g:null,it:[{k:"be.price_km",l:"Ставка за км з вантажем, яку платить клієнт (0 = цільова)",u:"грн/км"}]}];
+
+const CK = {
+ A:[
+  "Порахувати вартість точки по кожному маршруту чи зоні (вкладка «Розвізний маршрут»)",
+  "Поріг безкоштовної доставки ≥ вартість точки ÷ валова маржа%",
+  "Для замовлень нижче порогу: плата за доставку або мінімальне замовлення",
+  "Зонування: місто / область / віддалені населені пункти (надбавка за відстань і порожнє повернення)",
+  "Записати, що входить у ціну: подача, години на завантаження, кількість точок, повернення тари й документів",
+  "Ставка простою (грн/год) понад включений час = ставка Cp з борду",
+  "Паливне застереження: база, джерело ціни, поріг перегляду (наприклад, ±5%)",
+  "Строк дії тарифу і дата перегляду (пальне за 2026 рік коливалося від 81 до 102,5 грн/л)",
+  "Ціна з ПДВ / без ПДВ чітко вказана; умови оплати й відтермінування"
+ ],
+ B:[
+  "Порахувати рейс разом із подачею та поверненням (вкладка «Рейс»)",
+  "Перевірити ставки схожих оголошень на напрямку на дату рейсу",
+  "Основний рейс: не нижче беззбитковості. Зворотний / догруз: не нижче змінних витрат (повернення з покриттям 60–70% краще, ніж порожнім)",
+  "В оголошенні вказати: з ПДВ / без ПДВ, форму й строк оплати, час на завантаження, ставку простою",
+  "Перевірити контрагента: рейтинг і відгуки на біржі, ЄДР, історію оплат",
+  "Передоплата або короткий строк для нових клієнтів",
+  "Тендери на біржі: перемагає найнижча ціна, тому заздалегідь визначте свою нижню межу й не опускайтеся нижче",
+  "Зафіксувати домовленості письмово: заявка / договір-заявка з усіма умовами"
+ ],
+ C:[
+  "Прочитати проєкт договору: ціна фіксована на весь строк чи є механізм коригування (пальне, мінімальна зарплата)",
+  "Якщо коригування немає, закласти прогноз пального й ризик-резерв у ціну",
+  "Обсяги: гарантований мінімум, кількість точок, вікна доставки, сезонність, порожні пробіги",
+  "Відтермінування оплати: додати вартість грошей (поле «Відтермінування»)",
+  "Штрафи, забезпечення пропозиції чи виконання договору, страхування вантажу: врахувати в накладних",
+  "ПДВ: порівняння пропозицій платників і неплатників ПДВ",
+  "Не демпінгувати: виграний тендер нижче собівартості дає збиток на весь строк договору",
+  "Після перемоги щомісяця перевіряти план і факт собівартості рейсів"
+ ]
+};
+
+/* ---------- стан ---------- */
+const clone = o => JSON.parse(JSON.stringify(o));
+let S;
+function defaults(p){ const d = clone(PRESETS[p]); d.preset = p; d.checks = {}; return d; }
+function load(){
+  try{ const raw = localStorage.getItem(LS_KEY); if(raw){ const s = JSON.parse(raw); if(s && PRESETS[s.preset]) return merge(defaults(s.preset), s); } }catch(e){}
+  return defaults("van");
+}
+function merge(base, s){
+  for(const g of Object.keys(base)){
+    if(base[g] && typeof base[g]==="object" && !Array.isArray(base[g])){ if(s[g] && typeof s[g]==="object") Object.assign(base[g], s[g]); }
+    else if(s[g]!==undefined) base[g]=s[g];
+  }
+  if(s.checks) base.checks = s.checks;
+  return base;
+}
+function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); }catch(e){} }
+const get = (o,p)=>p.split(".").reduce((a,k)=>a==null?a:a[k],o);
+function set(o,p,v){ const ks=p.split("."); let a=o; for(let i=0;i<ks.length-1;i++){ a=a[ks[i]]; } a[ks[ks.length-1]]=v; }
+const num = v => { const n = parseFloat(String(v).replace(/\s/g,"").replace(",", ".")); return isFinite(n)?n:0; };
+
+/* ---------- формат ---------- */
+const nf = d => new Intl.NumberFormat("uk-UA",{minimumFractionDigits:d,maximumFractionDigits:d});
+const fmt = (n,d=2) => (isFinite(n) ? nf(d).format(n) : "—");
+const uah = (n,d=0) => (isFinite(n) ? fmt(n,d)+" грн" : "—");
+const pct = (n,d=1) => (isFinite(n) ? fmt(n*100,d)+"%" : "—");
+const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ---------- розрахунок ---------- */
+function calc(s){
+  const v=s.veh, d=s.driver, o=s.ops;
+  const fuelNet = o.vat_payer ? v.fuel_price/(1+VAT) : v.fuel_price;
+  const gross = d.salary_is_net ? d.salary/NET_K : d.salary;
+  const grossAll = gross + d.bonus;
+  const esv = grossAll>0 ? Math.max(grossAll, MZP) * d.esv_pct/100 : 0;
+  const driverMonth = grossAll + esv;
+  const perDiemMonth = d.per_diem * d.per_diem_days;
+  const corr = 1 + (v.corr_load + v.corr_winter + v.corr_city)/100;
+  const lkm = v.cons/100*corr;
+  const fuelKm = lkm*fuelNet;
+  const adblueKm = lkm*v.adblue_pct/100*v.adblue_price;
+  const tiresKm = v.tire_life_km>0 ? v.tire_set_cost/v.tire_life_km : 0;
+  const maintKm = v.maint_km;
+  const depBase = v.price*(1 - v.residual_pct/100);
+  const depKm = (v.dep_method==="km" && v.life_km>0) ? depBase/v.life_km : 0;
+  const depMonth = (v.dep_method==="years" && v.life_years>0) ? depBase/(v.life_years*12) : 0;
+  const capMonth = v.price*(1 + v.residual_pct/100)/2 * v.capital_rate/100/12;
+  const insMonth = v.insurance_year/12;
+  const otherMonth = v.other_fixed;
+  const varKm = fuelKm + adblueKm + tiresKm + maintKm + depKm;
+  const fixedVeh = depMonth + capMonth + insMonth + otherMonth;
+  const km = o.km_month, e = Math.min(o.empty_pct,99)/100, oh = o.overhead_pct/100;
+  const hours = d.work_days*d.hours_day;
+  const direct = varKm*km + fixedVeh + driverMonth + perDiemMonth;
+  const overhead = direct*oh;
+  const total = direct + overhead;
+  const costKm = km>0 ? total/km : NaN;
+  const costLoadedKm = km>0 ? total/(km*(1-e)) : NaN;
+  const costHour = hours>0 ? total/hours : NaN;
+  const Cz0 = varKm, Cp0 = hours>0 ? (fixedVeh + driverMonth)/hours : 0;
+  const Cz = Cz0*(1+oh), Cp = Cp0*(1+oh);
+  const fixedAll = (fixedVeh + driverMonth + perDiemMonth)*(1+oh);
+  const comps = [
+    ["Пальне", fuelKm*km],["AdBlue", adblueKm*km],["Шини", tiresKm*km],["ТО і ремонт", maintKm*km],
+    ["Амортизація", depKm*km + depMonth],["Вартість капіталу", capMonth],["Страхування", insMonth],["Інші постійні", otherMonth],
+    ["Водій: зарплата + ЄСВ", driverMonth],["Добові", perDiemMonth],["Накладні", overhead]
+  ];
+  const varShare = total>0 ? (varKm*km*(1+oh))/total : NaN;
+  return {fuelNet,gross,grossAll,esv,driverMonth,perDiemMonth,lkm,fuelKm,adblueKm,tiresKm,maintKm,depKm,depMonth,capMonth,insMonth,otherMonth,
+          varKm,fixedVeh,km,e,oh,hours,direct,overhead,total,costKm,costLoadedKm,costHour,Cz0,Cp0,Cz,Cp,fixedAll,comps,varShare};
+}
+
+function calcTrip(s,c){
+  const t=s.trip, d=s.driver, o=s.ops;
+  const kmTotal = t.km_to_load + t.km_loaded + t.km_return_empty;
+  const driveH = t.speed>0 ? kmTotal/t.speed : 0;
+  const baseH = driveH + t.load_hours + t.wait_hours + t.stops*t.stop_min/60;
+  const workH = baseH*(1 + t.buffer_pct/100);
+  const days = (d.hours_day>0 && workH>0) ? Math.max(1, Math.ceil(workH/d.hours_day - 1e-9)) : 0;
+  const perDiem = t.per_diem_on ? d.per_diem*days : 0;
+  const kmCost0 = c.Cz0*kmTotal;
+  const timeCost0 = c.Cp0*workH;
+  const direct = kmCost0 + timeCost0 + perDiem + t.tolls + t.other;
+  const overhead = direct*c.oh;
+  const cost = direct + overhead;
+  const floor = c.varKm*kmTotal + perDiem + t.tolls + t.other; // змінні без зарплати й постійних
+  const m = o.margin_pct/100;
+  const deferK = 1 + s.defer.rate/100*s.defer.days/365;
+  const target = cost*(1+m)*deferK;
+  const vatK = o.vat_payer ? 1+VAT : 1;
+  const targetVat = target*vatK;
+  const perLoadedKm = t.km_loaded>0 ? target/t.km_loaded : NaN;
+  const costPerLoadedKm = t.km_loaded>0 ? cost/t.km_loaded : NaN;
+  const floorPerLoadedKm = t.km_loaded>0 ? floor/t.km_loaded : NaN;
+  const emptyShare = kmTotal>0 ? (t.km_to_load + t.km_return_empty)/kmTotal : NaN;
+  // пропозиція клієнта
+  let offerNet = NaN;
+  if(t.offer_price>0){ offerNet = (t.offer_vat && o.vat_payer) ? t.offer_price/(1+VAT) : t.offer_price; }
+  const marketTotal = t.market_rate_km>0 ? t.market_rate_km*t.km_loaded : NaN;
+  return {kmTotal,driveH,baseH,workH,days,perDiem,kmCost0,timeCost0,direct,overhead,cost,floor,target,targetVat,perLoadedKm,costPerLoadedKm,floorPerLoadedKm,emptyShare,offerNet,marketTotal,deferK};
+}
+
+function calcRoute(s,c){
+  const r=s.route;
+  const cost = (c.Cz0*r.km_route + c.Cp0*r.hours_route)*(1+c.oh);
+  const ok = r.stops*(1 - r.fail_pct/100);
+  const perDrop = ok>0 ? cost/ok : NaN;
+  const perKm = r.km_route>0 ? cost/r.km_route : NaN;
+  const gm = r.gm_pct/100;
+  const share = r.order_value>0 ? perDrop/r.order_value : NaN;
+  const marginAfter = r.order_value*gm - perDrop;
+  const threshold = gm>0 ? perDrop/gm : NaN;
+  const fee = perDrop*(1 + s.ops.margin_pct/100);
+  const month = cost*r.routes_month;
+  const overDay = r.hours_route > s.driver.hours_day;
+  return {cost,ok,perDrop,perKm,share,marginAfter,threshold,fee,month,overDay};
+}
+
+/* ---------- рендер полів ---------- */
+function fieldHTML(f,cid){
+  const val = get(S,f.k);
+  const src = srcFor(f.k);
+  const srcA = src ? `<a class="src" href="${src[1]}" data-goto="method" title="${esc(src[0])}">🔗</a>` : "";
+  const hint = f.h ? `<span class="h">${esc(f.h)}</span>` : "";
+  const id = "i_"+cid+"_"+f.k.replace(/\./g,"_");
+  if(f.t==="chk") return `<div class="f chk" data-f="${f.k}"><label for="${id}">${esc(f.l)} ${srcA}${hint}</label><input type="checkbox" id="${id}" data-k="${f.k}" ${val?"checked":""}></div>`;
+  let ctl;
+  if(f.t==="select") ctl = `<select id="${id}" data-k="${f.k}">${f.o.map(([v,l])=>`<option value="${v}" ${v===val?"selected":""}>${esc(l)}</option>`).join("")}</select>`;
+  else if(f.t==="text") ctl = `<input type="text" id="${id}" data-k="${f.k}" data-type="text" value="${esc(val)}" style="text-align:left">`;
+  else ctl = `<input type="text" inputmode="decimal" id="${id}" data-k="${f.k}" value="${esc(String(val).replace(".", ","))}">`;
+  return `<div class="f" data-f="${f.k}"><label for="${id}">${esc(f.l)} ${srcA}${hint}</label><div class="inp">${ctl}${f.u?`<span class="u">${esc(f.u)}</span>`:""}</div></div>`;
+}
+function groupsHTML(groups,cid){
+  return groups.map(g => g.g ? `<fieldset class="card" style="padding-top:6px"><legend>${g.g}</legend>${g.it.map(f=>fieldHTML(f,cid)).join("")}</fieldset>` : g.it.map(f=>fieldHTML(f,cid)).join("")).join("");
+}
+function srcFor(k){
+  if(SRC_ALWAYS.includes(k) && SRC[k]) return SRC[k];
+  const list = SRC_BY_PRESET[S.preset]||[];
+  if(list.includes(k) && SRC[k] && get(S,k)===get(PRESETS[S.preset],k)) return SRC[k];
+  return null;
+}
+const ALL_GROUPS = {fieldsL:F_L, fieldsR:F_R, fieldsTrip:F_TRIP, fieldsRoute:F_ROUTE, fieldsClause:F_CLAUSE, fieldsDefer:F_DEFER, fieldsBE:F_BE};
+function renderFields(){
+  for(const [id,g] of Object.entries(ALL_GROUPS)){ document.getElementById(id).innerHTML = groupsHTML(g,id); }
+  refreshFieldState();
+}
+function allFields(){ return Object.values(ALL_GROUPS).flatMap(gs=>gs.flatMap(g=>g.it)); }
+function refreshFieldState(){
+  const demo = new Set(DEMO[S.preset]||[]);
+  for(const f of allFields()){
+    document.querySelectorAll(`[data-f="${f.k}"]`).forEach(el=>{
+      const isDemo = demo.has(f.k) && get(S,f.k)===get(PRESETS[S.preset],f.k);
+      el.classList.toggle("demo", isDemo);
+      if(f.show) el.style.display = f.show(S) ? "" : "none";
+    });
+  }
+}
+
+/* ---------- рендер результатів ---------- */
+const COLORS = ["var(--c1)","var(--c2)","var(--c3)","var(--c4)","var(--c5)","var(--c6)","var(--c7)","var(--c8)","var(--c9)","var(--c10)","var(--c11)"];
+function render(){
+  const c = calc(S), t = calcTrip(S,c), r = calcRoute(S,c);
+  const vatK = S.ops.vat_payer ? 1+VAT : 1, m = S.ops.margin_pct/100;
+
+  // KPI
+  const kpis = [
+    ["Собівартість 1 км (повна)", c.costKm, "грн/км", "усі км за місяць", true],
+    ["1 км з вантажем", c.costLoadedKm, "грн/км", `порожній пробіг ${fmt(S.ops.empty_pct,0)}%`],
+    ["1 година роботи", c.costHour, "грн/год", `${fmt(c.hours,0)} год/міс`],
+    ["Змінні (Cz)", c.Cz, "грн/км", "пальне, шини, ТО" + (S.veh.dep_method==="km"?", аморт.":"")],
+    ["Постійні + водій (Cp)", c.Cp, "грн/год", "авто, зарплата, ЄСВ"],
+    ["Ціна 1 км з маржею", c.costLoadedKm*(1+m)*vatK, "грн/км", S.ops.vat_payer?`з ПДВ, маржа ${fmt(S.ops.margin_pct,0)}%`:`маржа ${fmt(S.ops.margin_pct,0)}%`]
+  ];
+  document.getElementById("kpis").innerHTML = kpis.map(([l,v,u,sub,main])=>`<div class="kpi${main?" main":""}"><div class="l">${l}</div><div class="v">${fmt(v,2)} <span class="small">${u}</span></div><div class="s">${esc(sub)}</div></div>`).join("");
+
+  // BLUF
+  const top = c.comps.filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1])[0];
+  document.getElementById("bluf").innerHTML = c.km>0 ? `<b>Висновок:</b> повна собівартість <b>${fmt(c.costKm)} грн/км</b>, або <b>${fmt(c.costLoadedKm)} грн</b> за км з вантажем. Беззбиткова ціна для клієнта — від <b>${fmt(c.costLoadedKm)} грн/км</b>; з маржею ${fmt(S.ops.margin_pct,0)}% — <b>${fmt(c.costLoadedKm*(1+m))} грн/км</b>${S.ops.vat_payer?` (з ПДВ ${fmt(c.costLoadedKm*(1+m)*vatK)})`:""}. Найбільша стаття — <b>${top?top[0]:"—"}</b> (${top?pct(top[1]/c.total):"—"}). Витрати за місяць: <b>${uah(c.total)}</b> на ${fmt(c.km,0)} км.` : `<b>Введіть пробіг за місяць</b> у вкладці «Авто і витрати», щоб побачити собівартість.`;
+  const demoN = (DEMO[S.preset]||[]).filter(k=>get(S,k)===get(PRESETS[S.preset],k)).length;
+  const dn = document.getElementById("demoNote");
+  dn.style.display = demoN ? "" : "none";
+  dn.innerHTML = `⚠️ Пресет «${esc(PRESETS[S.preset].title)}»: <b>${demoN}</b> пол${demoN===1?"е":"ів"} ще мають демо-значення без джерела (жовті у вкладці «Авто і витрати»). Поки ви їх не заміните, результат є лише ілюстрацією методики.`;
+
+  // bars
+  document.getElementById("bars").innerHTML = c.total>0 ? c.comps.map((x,i)=>x[1]>0?`<div class="bar"><span>${x[0]}</span><span class="t"><i style="width:${(x[1]/c.total*100).toFixed(1)}%;background:${COLORS[i]}"></i></span><span class="n" style="text-align:right">${fmt(c.km>0?x[1]/c.km:NaN)} · ${pct(x[1]/c.total,0)}</span></div>`:"").join("") + `<div class="small muted" style="text-align:right">грн/км · частка</div>` : `<p class="muted">Немає даних</p>`;
+
+  // month table
+  const rows = c.comps.map(x=>`<tr><td>${x[0]}</td><td class="n">${uah(x[1])}</td><td class="n">${fmt(c.km>0?x[1]/c.km:NaN)}</td><td class="n">${c.total>0?pct(x[1]/c.total):"—"}</td></tr>`).join("");
+  document.getElementById("tblMonth").innerHTML = `<thead><tr><th>Стаття</th><th class="n">грн/міс</th><th class="n">грн/км</th><th class="n">Частка</th></tr></thead><tbody>${rows}<tr class="tot"><td>Разом</td><td class="n">${uah(c.total)}</td><td class="n">${fmt(c.costKm)}</td><td class="n">100%</td></tr></tbody>`;
+
+  // insights
+  const ins = [];
+  if(c.km>0){
+    ins.push(`⛽ Кожна <b>+1 грн/л</b> пального додає <b>${fmt(c.lkm*(1+c.oh)/(S.ops.vat_payer?1+VAT:1),3)} грн/км</b> собівартості (≈ ${uah(c.lkm*(1+c.oh)/(S.ops.vat_payer?1+VAT:1)*c.km)}/міс).`);
+    const c2 = calc(Object.assign(clone(S),{ops:Object.assign({},S.ops,{km_month:S.ops.km_month*1.1})}));
+    ins.push(`🛣️ +10% пробігу за ті самі гроші знижує 1 км з ${fmt(c.costKm)} до <b>${fmt(c2.costKm)} грн</b> (${pct(c2.costKm/c.costKm-1)}), бо постійні витрати розподіляються на більше кілометрів.`);
+    ins.push(`🧮 Частка змінних витрат: <b>${pct(c.varShare,0)}</b>. Решта постійна й не зникає, коли авто стоїть. Простій авто — найдорожчий «рейс».`);
+    if(S.ops.empty_pct>0) ins.push(`↩️ Порожній пробіг ${fmt(S.ops.empty_pct,0)}% збільшує ціну 1 км з вантажем на <b>${pct(c.costLoadedKm/c.costKm-1)}</b>. Шукайте зворотні завантаження.`);
+    else ins.push(`↩️ Порожній пробіг зараз 0%. Якщо авто повертається порожнім, укажіть частку, інакше ціна за км з вантажем буде занижена.`);
+    if(S.trip.market_rate_km>0){ const diff = S.trip.market_rate_km/(c.costLoadedKm) - 1; ins.push(`📉 Ринкова ставка ${fmt(S.trip.market_rate_km)} грн/км ${diff>=0?"вища":"нижча"} за вашу собівартість км з вантажем на <b>${pct(Math.abs(diff))}</b>${diff<0?" — на такому напрямку ви працюєте в збиток.":"."}`); }
+    ins.push(`👤 Водій коштує <b>${uah(c.driverMonth)}/міс</b> (брутто ${uah(c.grossAll)} + ЄСВ ${uah(c.esv)}${S.driver.salary_is_net?"; введено «на руки», переведено в брутто":""}).`);
+  }
+  document.getElementById("insights").innerHTML = ins.map(x=>`<li>${x}</li>`).join("") || "<li class='muted'>Немає даних</li>";
+
+  // TRIP
+  document.getElementById("tripBluf").innerHTML = t.kmTotal>0 && c.km>0 ? `<b>Рейс:</b> ${fmt(t.kmTotal,0)} км, ${fmt(t.workH,1)} год (${t.days} дн.). Собівартість <b>${uah(t.cost)}</b> → цільова ціна <b>${uah(t.target)}</b>${S.ops.vat_payer?` (з ПДВ <b>${uah(t.targetVat)}</b>)`:""} = <b>${fmt(t.perLoadedKm)} грн</b> за км з вантажем. Нижня межа для зворотного рейсу чи догрузу — ${uah(t.floor)}.` : `<b>Заповніть параметри рейсу</b> і пробіг за місяць у вкладці «Авто і витрати».`;
+  const tr = [
+    ["Пробіг усього (подача + з вантажем + повернення)", fmt(t.kmTotal,0)+" км", ""],
+    ["Частка порожнього в рейсі", pct(t.emptyShare), ""],
+    ["Час: рух / з запасом", `${fmt(t.driveH,1)} / ${fmt(t.workH,1)} год`, ""],
+    ["Кілометрова частина (Cz × км)", uah(t.kmCost0), "пальне, шини, ТО, аморт./км"],
+    ["Часова частина (Cp × год)", uah(t.timeCost0), "постійні авто + водій"],
+    ["Добові", uah(t.perDiem), `${t.days} дн.`],
+    ["Платні дороги + інше", uah(S.trip.tolls + S.trip.other), ""],
+    ["Накладні "+fmt(S.ops.overhead_pct,0)+"%", uah(t.overhead), ""]
+  ].map(([a,b,cm])=>`<tr><td>${a}${cm?` <span class="small muted">· ${cm}</span>`:""}</td><td class="n">${b}</td></tr>`).join("");
+  document.getElementById("tblTrip").innerHTML = `<tbody>${tr}
+    <tr class="tot"><td>Собівартість рейсу (беззбитковість)</td><td class="n">${uah(t.cost)}</td></tr>
+    <tr><td>Цільова ціна (маржа ${fmt(S.ops.margin_pct,0)}%${S.defer.days>0?`, відтермінування ${fmt(S.defer.days,0)} дн.`:""})</td><td class="n">${uah(t.target)}</td></tr>
+    ${S.ops.vat_payer?`<tr class="hl"><td><b>Ціна для клієнта з ПДВ</b></td><td class="n"><b>${uah(t.targetVat)}</b></td></tr>`:""}
+    <tr><td>Ціна за км з вантажем (без ПДВ)</td><td class="n">${fmt(t.perLoadedKm)} грн/км</td></tr>
+    <tr><td>Нижня межа: змінні витрати рейсу</td><td class="n">${uah(t.floor)}</td></tr></tbody>`;
+
+  // offer
+  let ob = "";
+  if(t.offerNet>0 && t.cost>0){
+    const p = t.offerNet - t.cost, mg = p/t.offerNet;
+    let cls="", txt="";
+    if(t.offerNet >= t.target){ cls="ok"; txt="✅ Беріть: ціна покриває собівартість і цільову маржу"; }
+    else if(t.offerNet >= t.cost){ cls=""; txt="⚠️ Нижче цільової, але покриває всі витрати. Торгуйтеся або беріть, якщо авто інакше простоює"; }
+    else if(t.offerNet >= t.floor){ cls=""; txt="🟠 Збиток за повною собівартістю. Прийнятно лише як зворотний рейс чи догруз, коли авто однаково їде"; }
+    else { cls="badbox"; txt="❌ Відмовтеся: ціна не покриває навіть змінних витрат"; }
+    ob = `<table><tbody>
+      <tr><td>Ціна клієнта без ПДВ</td><td class="n">${uah(t.offerNet)}</td></tr>
+      <tr><td>За км з вантажем</td><td class="n">${fmt(S.trip.km_loaded>0?t.offerNet/S.trip.km_loaded:NaN)} грн/км</td></tr>
+      <tr><td>Прибуток / збиток</td><td class="n" style="color:${p>=0?"var(--good)":"var(--bad)"}">${uah(p)}</td></tr>
+      <tr><td>Маржа</td><td class="n">${pct(mg)}</td></tr></tbody></table>
+      <div class="verdict note ${cls}">${txt}</div>`;
+  } else ob = `<p class="muted small">Введіть «Ціна, яку пропонує клієнт» у параметрах рейсу, і борд дасть вердикт: брати, торгуватися, брати лише як догруз чи відмовитися.</p>`;
+  if(t.marketTotal>0) ob += `<p class="small">Ринок: ${fmt(S.trip.market_rate_km)} грн/км × ${fmt(S.trip.km_loaded,0)} км = <b>${uah(t.marketTotal)}</b> → ${t.marketTotal>=t.target?"✅ вище за цільову":t.marketTotal>=t.cost?"⚠️ між беззбитковістю і цільовою":"❌ нижче за вашу собівартість"}.</p>`;
+  document.getElementById("offerBox").innerHTML = ob;
+
+  // ROUTE
+  document.getElementById("routeBluf").innerHTML = (r.cost>0 && r.ok>0) ? `<b>Висновок:</b> маршрут коштує <b>${uah(r.cost)}</b>, одна успішна доставка — <b>${uah(r.perDrop,1)}</b>${S.route.order_value>0?` (${pct(r.share)} від середнього замовлення)`:""}. Безкоштовна доставка окупається від замовлення <b>${uah(r.threshold)}</b> (без ПДВ) за маржі ${fmt(S.route.gm_pct,0)}%. Менші замовлення — з платою за доставку ≈ <b>${uah(r.fee)}</b> або мінімальним замовленням.${r.overDay?" ⚠️ Маршрут довший за робочий день водія.":""}` : `<b>Заповніть параметри маршруту</b> (пробіг, години, точки) і пробіг за місяць у вкладці «Авто і витрати».`;
+  document.getElementById("tblRoute").innerHTML = `<tbody>
+    <tr><td>Вартість маршруту</td><td class="n">${uah(r.cost)}</td></tr>
+    <tr><td>Успішних доставок</td><td class="n">${fmt(r.ok,1)}</td></tr>
+    <tr class="hl"><td><b>Вартість 1 точки (успішної)</b></td><td class="n"><b>${uah(r.perDrop,1)}</b></td></tr>
+    <tr><td>Вартість 1 км маршруту</td><td class="n">${fmt(r.perKm)} грн/км</td></tr>
+    <tr><td>Частка доставки в середньому замовленні</td><td class="n">${pct(r.share)}</td></tr>
+    <tr><td>Маржа після доставки на середньому замовленні</td><td class="n" style="color:${r.marginAfter>=0?"var(--good)":"var(--bad)"}">${uah(r.marginAfter)}</td></tr>
+    <tr><td>Поріг безкоштовної доставки (без ПДВ)</td><td class="n">${uah(r.threshold)}</td></tr>
+    <tr><td>Плата за доставку для малих замовлень (з маржею)</td><td class="n">${uah(r.fee)}</td></tr>
+    <tr class="tot"><td>Розвіз за місяць (${fmt(S.route.routes_month,0)} маршр.)</td><td class="n">${uah(r.month)}</td></tr></tbody>`;
+  const sizes = [500,1000,2000,3000,5000,10000,20000];
+  const gm = S.route.gm_pct/100;
+  document.getElementById("tblOrders").innerHTML = `<thead><tr><th class="n">Замовлення</th><th class="n">Доставка, %</th><th class="n">Валова маржа</th><th class="n">Маржа після доставки</th></tr></thead><tbody>${
+    sizes.map(z=>{ const ma = z*gm - r.perDrop; return `<tr><td class="n">${uah(z)}</td><td class="n">${pct(r.perDrop/z)}</td><td class="n">${uah(z*gm)}</td><td class="n" style="color:${ma>=0?"var(--good)":"var(--bad)"}">${uah(ma)}</td></tr>`; }).join("")}</tbody>`;
+
+  // QUOTE ladder
+  const L = [
+    ["s1","🔴 Нижня межа", t.floor, "лише зворотний / догруз: змінні витрати"],
+    ["s2","🟠 Беззбитковість", t.cost, "повна собівартість рейсу"],
+    ["s3","🟢 Цільова (без ПДВ)", t.target, `маржа ${fmt(S.ops.margin_pct,0)}%`+(S.defer.days>0?`, відтерм. ${fmt(S.defer.days,0)} дн.`:"")],
+    ["s4","🔵 Для клієнта", S.ops.vat_payer?t.targetVat:t.target, S.ops.vat_payer?"з ПДВ 20%":"без ПДВ (неплатник)"]
+  ];
+  document.getElementById("ladder").innerHTML = L.map(([cl,l,v,s])=>`<div class="step ${cl}"><div class="l">${l}</div><div class="v">${uah(v)}</div><div class="small">${fmt(S.trip.km_loaded>0?v/S.trip.km_loaded:NaN)} грн/км з вантажем</div><div class="small muted">${s}</div></div>`).join("");
+  document.getElementById("ladderNote").textContent = `Рейс: ${fmt(t.kmTotal,0)} км усього, з них ${fmt(S.trip.km_loaded,0)} км з вантажем. Змінити параметри можна у вкладці «Рейс».`;
+
+  // clause
+  const vk = S.ops.vat_payer ? 1+VAT : 1;
+  const surKm = (S.veh.fuel_price - S.clause.base_fuel)/vk * c.lkm;
+  const baseRate = t.perLoadedKm;
+  document.getElementById("clauseOut").innerHTML = `<table><tbody>
+    <tr><td>Поточна ціна (з вкладки «Авто»)</td><td class="n">${fmt(S.veh.fuel_price)} грн/л</td></tr>
+    <tr><td>Фактична витрата з надбавками</td><td class="n">${fmt(c.lkm*100,1)} л/100 км</td></tr>
+    <tr class="hl"><td><b>Паливна надбавка</b></td><td class="n"><b>${fmt(surKm,3)} грн/км</b></td></tr>
+    <tr><td>На рейс (${fmt(t.kmTotal,0)} км)</td><td class="n">${uah(surKm*t.kmTotal)}</td></tr>
+    <tr><td>Від цільової ставки за км з вантажем</td><td class="n">${isFinite(baseRate)&&baseRate>0?pct(surKm*(t.kmTotal/(S.trip.km_loaded||1))/baseRate):"—"}</td></tr>
+    <tr><td>Правило: ±1 грн/л пального =</td><td class="n">±${fmt(c.lkm/vk,3)} грн/км</td></tr></tbody></table>`;
+
+  // defer
+  const dK = S.defer.rate/100*S.defer.days/365;
+  document.getElementById("deferOut").innerHTML = `<table><tbody>
+    <tr><td>Надбавка до ціни</td><td class="n"><b>${pct(dK,2)}</b></td></tr>
+    <tr><td>На цільову ціну рейсу</td><td class="n">${uah(t.cost*(1+m)*dK)}</td></tr></tbody></table>`;
+
+  // SENS
+  const fuelRows = [-0.2,-0.1,0,0.1,0.2].map(k=>{ const s2=clone(S); s2.veh.fuel_price=S.veh.fuel_price*(1+k); const cc=calc(s2); return `<tr class="${k===0?"hl":""}"><td>${k===0?"поточна":(k>0?"+":"")+fmt(k*100,0)+"%"}</td><td class="n">${fmt(s2.veh.fuel_price)}</td><td class="n">${fmt(cc.costKm)}</td><td class="n">${fmt(cc.costLoadedKm)}</td><td class="n">${c.costKm>0?pct(cc.costKm/c.costKm-1):"—"}</td></tr>`; }).join("");
+  document.getElementById("tblFuel").innerHTML = `<thead><tr><th>Зміна</th><th class="n">грн/л</th><th class="n">1 км</th><th class="n">1 км з вант.</th><th class="n">Δ</th></tr></thead><tbody>${fuelRows}</tbody>`;
+  const kmRows = [-0.3,-0.15,0,0.15,0.3].map(k=>{ const s2=clone(S); s2.ops.km_month=S.ops.km_month*(1+k); const cc=calc(s2); return `<tr class="${k===0?"hl":""}"><td>${k===0?"поточний":(k>0?"+":"")+fmt(k*100,0)+"%"}</td><td class="n">${fmt(s2.ops.km_month,0)}</td><td class="n">${fmt(cc.costKm)}</td><td class="n">${fmt(cc.costLoadedKm)}</td><td class="n">${c.costKm>0?pct(cc.costKm/c.costKm-1):"—"}</td></tr>`; }).join("");
+  document.getElementById("tblKm").innerHTML = `<thead><tr><th>Зміна</th><th class="n">км/міс</th><th class="n">1 км</th><th class="n">1 км з вант.</th><th class="n">Δ</th></tr></thead><tbody>${kmRows}</tbody>`;
+  const P = S.be.price_km>0 ? S.be.price_km : c.costLoadedKm*(1+m);
+  const revPerKm = P*(1-c.e);
+  const kmBE = revPerKm > c.Cz ? c.fixedAll/(revPerKm - c.Cz) : Infinity;
+  document.getElementById("beOut").innerHTML = `<table><tbody>
+    <tr><td>Ставка за км з вантажем (без ПДВ)</td><td class="n">${fmt(P)} грн/км ${S.be.price_km>0?"":'<span class="pill">цільова</span>'}</td></tr>
+    <tr><td>Дохід на 1 км пробігу (з урахуванням порожнього)</td><td class="n">${fmt(revPerKm)} грн</td></tr>
+    <tr><td>Змінні на 1 км (Cz)</td><td class="n">${fmt(c.Cz)} грн</td></tr>
+    <tr><td>Постійні за місяць (авто + водій + добові, з накладними)</td><td class="n">${uah(c.fixedAll)}</td></tr>
+    <tr class="hl"><td><b>Беззбитковий пробіг</b></td><td class="n"><b>${isFinite(kmBE)?fmt(kmBE,0)+" км/міс":"недосяжний: ставка ≤ змінних"}</b></td></tr>
+    <tr><td>Поточний пробіг</td><td class="n">${fmt(c.km,0)} км/міс ${isFinite(kmBE)?(c.km>=kmBE?"✅":"❌"):""}</td></tr></tbody></table>`;
+  document.getElementById("sensBluf").innerHTML = c.km>0 ? `<b>Висновок:</b> ±10% ціни пального змінює собівартість 1 км на <b>±${pct(Math.abs(calc(Object.assign(clone(S),{veh:Object.assign({},S.veh,{fuel_price:S.veh.fuel_price*1.1})})).costKm/c.costKm-1))}</b>. Беззбитковий пробіг за ставки ${fmt(P)} грн/км — <b>${isFinite(kmBE)?fmt(kmBE,0)+" км/міс":"недосяжний"}</b>.` : "<b>Введіть пробіг за місяць</b>, щоб побачити чутливість.";
+
+  // KPI kmBE into KPIs? (вже є в sens)
+  refreshFieldState();
+  window.__last = {c,t,r};
+}
+
+/* ---------- чеклісти ---------- */
+function renderChecks(){
+  for(const g of ["A","B","C"]){
+    document.getElementById("ck"+g).innerHTML = CK[g].map((txt,i)=>{ const id=`${g}${i}`; return `<label><input type="checkbox" data-ck="${id}" ${S.checks[id]?"checked":""}><span>${esc(txt)}</span></label>`; }).join("");
+  }
+}
+
+/* ---------- події ---------- */
+function onInput(e){
+  const el = e.target;
+  if(el.dataset.ck){ S.checks[el.dataset.ck] = el.checked; save(); return; }
+  const k = el.dataset.k; if(!k) return;
+  let v;
+  if(el.type==="checkbox") v = el.checked;
+  else if(el.tagName==="SELECT" || el.dataset.type==="text") v = el.value;
+  else v = num(el.value);
+  set(S,k,v);
+  // синхронізувати дублікати того самого поля (напр. defer.days у двох вкладках)
+  document.querySelectorAll(`[data-k="${k}"]`).forEach(o=>{ if(o!==el){ if(o.type==="checkbox") o.checked=v; else if(o.tagName!=="SELECT"&&o.dataset.type!=="text") o.value=String(v).replace(".", ","); else o.value=v; }});
+  save(); render();
+}
+document.addEventListener("input", onInput);
+document.addEventListener("change", onInput);
+
+function setTab(name){
+  document.querySelectorAll("nav.tabs button").forEach(b=>b.setAttribute("aria-selected", b.dataset.t===name));
+  document.querySelectorAll("section.tab").forEach(s=>s.classList.toggle("on", s.id==="t-"+name));
+  try{ history.replaceState(null,"","#"+name); }catch(e){}
+}
+document.getElementById("tabs").addEventListener("click", e=>{ const b=e.target.closest("button"); if(b) setTab(b.dataset.t); });
+document.addEventListener("click", e=>{ const a=e.target.closest("a[data-goto]"); if(a){ e.preventDefault(); setTab(a.dataset.goto); const h=a.getAttribute("href"); const el=h&&document.querySelector(h); if(el) el.scrollIntoView({behavior:"smooth",block:"center"}); }});
+
+const sel = document.getElementById("preset");
+sel.innerHTML = Object.entries(PRESETS).map(([k,p])=>`<option value="${k}">${esc(p.title)}</option>`).join("");
+sel.addEventListener("change", ()=>{ const keep = S.checks; S = defaults(sel.value); S.checks = keep; save(); renderFields(); renderChecks(); render(); });
+
+document.getElementById("bReset").addEventListener("click", ()=>{ if(confirmSafe("Повернути всі значення пресету?")){ const keep=S.checks; S = defaults(S.preset); S.checks=keep; save(); renderFields(); render(); }});
+function confirmSafe(msg){ try{ return window.confirm(msg); }catch(e){ return true; } }
+document.getElementById("bPrint").addEventListener("click", ()=>{ try{ window.print(); }catch(e){} });
+document.getElementById("bExport").addEventListener("click", ()=>{
+  const blob = new Blob([JSON.stringify(S,null,2)],{type:"application/json"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+  a.download = "delivery-cost-settings.json"; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},500);
+});
+document.getElementById("bImport").addEventListener("click", ()=>document.getElementById("fImport").click());
+document.getElementById("fImport").addEventListener("change", e=>{
+  const f = e.target.files[0]; if(!f) return;
+  const rd = new FileReader();
+  rd.onload = ()=>{ try{ const s = JSON.parse(rd.result); if(!PRESETS[s.preset]) throw new Error("preset"); S = merge(defaults(s.preset), s); sel.value=S.preset; save(); renderFields(); renderChecks(); render(); }catch(err){ alertSafe("Не вдалося прочитати файл налаштувань."); } };
+  rd.readAsText(f); e.target.value="";
+});
+function alertSafe(m){ try{ window.alert(m); }catch(e){} }
+document.getElementById("bCopy").addEventListener("click", ()=>{
+  const {c,t,r} = window.__last; const m=S.ops.margin_pct/100, vk=S.ops.vat_payer?1+VAT:1;
+  const txt = [
+    `Собівартість доставки — ${S.veh.name} (${new Date().toLocaleDateString("uk-UA")})`,
+    `• Повна собівартість: ${fmt(c.costKm)} грн/км; з вантажем: ${fmt(c.costLoadedKm)} грн/км; 1 год: ${fmt(c.costHour)} грн`,
+    `• Ставки: Cz ${fmt(c.Cz)} грн/км + Cp ${fmt(c.Cp)} грн/год`,
+    `• Ціна 1 км з маржею ${fmt(S.ops.margin_pct,0)}%: ${fmt(c.costLoadedKm*(1+m))} грн${S.ops.vat_payer?` (з ПДВ ${fmt(c.costLoadedKm*(1+m)*vk)})`:""}`,
+    `• Витрати за місяць: ${uah(c.total)} на ${fmt(c.km,0)} км`,
+    `• Рейс ${fmt(t.kmTotal,0)} км: собівартість ${uah(t.cost)}, цільова ${uah(t.target)}${S.ops.vat_payer?`, з ПДВ ${uah(t.targetVat)}`:""}, нижня межа ${uah(t.floor)}`,
+    `• Розвіз: точка ${uah(r.perDrop,1)}, поріг безкоштовної доставки ${uah(r.threshold)}`,
+    `• Пальне: ${fmt(S.veh.fuel_price)} грн/л; ±1 грн/л = ±${fmt(c.lkm*(1+c.oh)/vk,3)} грн/км`
+  ].join("\n");
+  const done = ()=>{ const b=document.getElementById("bCopy"); const o=b.textContent; b.textContent="✅ Скопійовано"; setTimeout(()=>b.textContent=o,1500); };
+  try{ navigator.clipboard.writeText(txt).then(done, ()=>fallbackCopy(txt,done)); }catch(e){ fallbackCopy(txt,done); }
+});
+function fallbackCopy(txt,done){ const ta=document.createElement("textarea"); ta.value=txt; document.body.appendChild(ta); ta.select(); try{ document.execCommand("copy"); done(); }catch(e){} ta.remove(); }
+
+/* ---------- старт ---------- */
+S = load();
+sel.value = S.preset;
+renderFields(); renderChecks(); render();
+setTab((location.hash||"#overview").slice(1) in {overview:1,inputs:1,trip:1,route:1,quote:1,sens:1,soft:1,method:1} ? (location.hash||"#overview").slice(1) : "overview");
+</script>
+</body>
+</html>
