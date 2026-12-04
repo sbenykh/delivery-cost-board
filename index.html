@@ -968,15 +968,15 @@ const lbl = (list,v) => (list.find(x=>x[0]===v)||["",v||"—"])[1];
 const DOCS = [["card.osago_to","ОСЦПВ"],["card.kasko_to","КАСКО"],["card.gc_to","Зелена карта"],["card.inspect_to","Техогляд / ОТК"],["card.tacho_to","Тахограф"],["card.lease_end","Лізинг / оренда"]];
 const CARD_GROUPS = [
  {id:"cId", title:"🪪 Ідентифікація", fields:[
-  {k:"card.id",l:"Внутрішній ID",t:"text",h:"Ваш код авто в обліку, наприклад AV-001"},
+  {k:"card.vin",l:"VIN (артикул)",t:"text",h:"Головний ідентифікатор авто: держномер може змінитися, VIN — ні. 17 символів: латинські літери (крім I, O, Q) і цифри"},
+  {k:"card.id",l:"Внутрішній ID",t:"ro",h:"Присвоюється автоматично й не змінюється. Для авто з обліку — інвентарний №"},
   {k:"card.plate",l:"Держномер",t:"text"},
   {k:"card.make",l:"Марка",t:"text"},
   {k:"card.model",l:"Модель",t:"text"},
   {k:"card.modification",l:"Модифікація / комплектація",t:"text"},
   {k:"card.year",l:"Рік випуску",u:"рік"},
-  {k:"card.vin",l:"VIN",t:"text"},
   {k:"veh.name",l:"Назва в розрахунках",t:"text"}
- ]},
+ ], out:"vin"},
  {id:"cBody", title:"📦 Кузов і вантажність", fields:[
   {k:"card.body",l:"Тип кузова",t:"select",o:BODY},
   {k:"card.category",l:"Категорія посвідчення водія",t:"select",o:[["B","B"],["C1","C1"],["C","C"],["CE","CE"]]},
@@ -1482,6 +1482,7 @@ function fieldHTML(f,cid){
   const hint = f.h ? `<span class="h">${esc(f.h)}</span>` : "";
   const id = "i_"+cid+"_"+f.k.replace(/\./g,"_");
   const L = esc(val(f.l,S)), U = esc(val(f.u,S)||"");
+  if(f.t==="ro") return `<div class="f" data-f="${f.k}"><label>${L} 🔒${hint}</label><div class="inp"><output data-rok="${f.k}" style="flex:1;text-align:right;font-weight:700;padding:6px 8px">${esc(v||"—")}</output></div></div>`;
   if(f.t==="chk") return `<div class="f chk" data-f="${f.k}"><label for="${id}">${L} ${srcA}${hint}</label><input type="checkbox" id="${id}" data-k="${f.k}" ${v?"checked":""}></div>`;
   if(f.t==="pair"){
     const id2 = "i_"+cid+"_"+f.k2.replace(/\./g,"_");
@@ -1968,11 +1969,25 @@ function alertsFor(s, uid){
   const ki = kmInfo(s);
   if(isFinite(ki.toService) && ki.toService<=1000) out.push({cls: ki.toService<0?"bad":"warn", txt: ki.toService<0?`ТО: прострочено на ${fmt(-ki.toService,0)} км`:`ТО: через ${fmt(ki.toService,0)} км`, n: ki.toService/100});
   if(s.card.norm_l100>0 && s.veh.cons > s.card.norm_l100*1.05) out.push({cls:"warn", txt:`Перевитрата пального: ${fmt(s.veh.cons,1)} проти норми ${fmt(s.card.norm_l100,1)} л/100 км`, n:999});
+  if(s.card.vin){ const vc = vinCheck(s.card.vin, uid || S.active); if(vc.cls!=="ok") out.push({cls:vc.cls, txt:vc.txt, n:-2}); }
   const u = uid || S.active, pm = shiftMonth(thisMonth(),-1);
   if(sheetHas(pm,u)){ const r = reconcile(u,pm); if(r.status==="bad") out.push({cls:"bad", txt:`Пробіг за ${monthName(pm)}: табель ${fmt(r.sk,0)} ≠ одометр ${fmt(r.odo,0)} км`, n:-1}); else if(r.status==="noodo") out.push({cls:"warn", txt:`${monthName(pm)}: внесіть одометр кінця місяця для звірки з табелем`, n:0}); }
   return out.sort((a,b)=>a.n-b.n);
 }
-const vehLabel = s => [s.card.id||"—", s.card.plate, [s.card.make,s.card.model].filter(Boolean).join(" ") || s.veh.name].filter(Boolean).join(" · ");
+const normVin = v => String(v||"").toUpperCase().replace(/[\s-]/g,"");
+const vinKey = v => normVin(v);
+function vinCheck(vin, uid){
+  const v = normVin(vin);
+  if(!v) return {cls:"warn", txt:"VIN не вказано"};
+  if(v.length!==17) return {cls:"warn", txt:`VIN має ${v.length} симв. замість 17`};
+  if(/[IOQ]/.test(v)) return {cls:"warn", txt:"VIN містить I, O або Q — у VIN цих літер не буває"};
+  if(!/^[A-HJ-NPR-Z0-9]{17}$/.test(v)) return {cls:"warn", txt:"VIN містить недопустимі символи"};
+  const dup = S.fleet.find(e=>e.uid!==uid && vinKey((e.uid===S.active ? S : e.data).card.vin)===v);
+  if(dup) return {cls:"bad", txt:`такий VIN уже є: ${vehLabel(dup.uid===S.active ? S : dup.data)}`};
+  return {cls:"ok", txt:"VIN правильного формату"};
+}
+const vehLabel = s => [normVin(s.card.vin) || "без VIN", s.card.plate, [s.card.make,s.card.model].filter(Boolean).join(" ") || s.veh.name].filter(Boolean).join(" · ");
+const vinCell = (cd) => `${cd.vin?`<b style="font-variant-numeric:tabular-nums;letter-spacing:.02em">${esc(normVin(cd.vin))}</b>`:'<span class="pill warn">без VIN</span>'}<div class="small muted">ID ${esc(cd.id||"—")}</div>`;
 function renderFleet(c){
   syncActive();
   // селектор авто
@@ -1988,9 +2003,9 @@ function renderFleet(c){
     const counted = st.card.status!=="sold";
     if(counted){ tot += isFinite(cc.total)?cc.total:0; totKm += st.ops.km_month||0; }
     if(st.card.status==="active") nAct++;
-    al.forEach(a=>allAlerts.push(`${esc(st.card.id||"—")}: ${esc(a.txt)}`));
+    al.forEach(a=>allAlerts.push(`${esc(st.card.plate||st.card.id||"—")}: ${esc(a.txt)}`));
     return `<tr data-uid="${e.uid}" class="${e.uid===S.active?"hl":""}">
-      <td><b>${esc(st.card.id||"—")}</b></td><td>${esc(st.card.plate||"—")}</td><td>${esc([st.card.make,st.card.model].filter(Boolean).join(" ")||st.veh.name)}</td>
+      <td>${vinCell(st.card)}</td><td>${esc(st.card.plate||"—")}</td><td>${esc([st.card.make,st.card.model].filter(Boolean).join(" ")||st.veh.name)}</td>
       <td><span class="pill ${st.card.status==="active"?"ok":st.card.status==="sold"?"":"warn"}">${esc(lbl(STATUS,st.card.status))}</span></td>
       <td>${esc(st.card.driver_name||"—")}</td>
       <td class="n">${isFinite(ki.driven)?fmt(ki.driven,0)+" км":"—"}</td>
@@ -2000,9 +2015,10 @@ function renderFleet(c){
       <td class="n">${lf?`${fmt(lf.f.kmFact)} <span class="small muted">${monthName(lf.key)}</span>`:"—"}</td>
       <td>${al.length?al.slice(0,2).map(a=>`<span class="pill ${a.cls}">${esc(a.txt)}</span>`).join(" "):'<span class="pill ok">✅ ок</span>'}</td></tr>`;
   }).join("");
-  document.getElementById("tblFleet").innerHTML = `<thead><tr><th>ID</th><th>Держномер</th><th>Марка / модель</th><th>Статус</th><th>Водій</th><th class="n">Пройдено з початку</th><th class="n">км/міс у розрах.</th><th class="n">План грн/км</th><th class="n">Витрати/міс</th><th class="n">Факт грн/км</th><th>Строки</th></tr></thead><tbody>${rows}</tbody>
+  document.getElementById("tblFleet").innerHTML = `<thead><tr><th>VIN (артикул)</th><th>Держномер</th><th>Марка / модель</th><th>Статус</th><th>Водій</th><th class="n">Пройдено з початку</th><th class="n">км/міс у розрах.</th><th class="n">План грн/км</th><th class="n">Витрати/міс</th><th class="n">Факт грн/км</th><th>Строки</th></tr></thead><tbody>${rows}</tbody>
     <tfoot><tr class="tot"><td colspan="6">Разом (без проданих)</td><td class="n">${fmt(totKm,0)}</td><td class="n">${fmt(totKm>0?tot/totKm:NaN)}</td><td class="n">${uah(tot)}</td><td></td><td></td></tr></tfoot>`;
-  document.getElementById("fleetBluf").innerHTML = `<b>Парк:</b> ${S.fleet.length} авто, у роботі ${nAct}. Витрати разом <b>${uah(tot)}/міс</b>, середня собівартість <b>${fmt(totKm>0?tot/totKm:NaN)} грн/км</b>. ${allAlerts.length?`⚠️ Потребують уваги: ${allAlerts.slice(0,4).join("; ")}${allAlerts.length>4?"…":""}.`:"✅ Прострочених строків і близького ТО немає."}`;
+  const noVin = S.fleet.filter(e=>!normVin((e.uid===S.active ? S : e.data).card.vin)).length;
+  document.getElementById("fleetBluf").innerHTML = `<b>Парк:</b> ${S.fleet.length} авто, у роботі ${nAct}.${noVin?` <span class="pill warn">VIN (артикул) не вказано: ${noVin}</span>`:""} Витрати разом <b>${uah(tot)}/міс</b>, середня собівартість <b>${fmt(totKm>0?tot/totKm:NaN)} грн/км</b>. ${allAlerts.length?`⚠️ Потребують уваги: ${allAlerts.slice(0,4).join("; ")}${allAlerts.length>4?"…":""}.`:"✅ Прострочених строків і близького ТО немає."}`;
   // картка
   document.getElementById("cardTitle").textContent = `🪪 Картка авто: ${vehLabel(S)}`;
   const al = alertsFor(S, S.active);
@@ -2010,7 +2026,7 @@ function renderFleet(c){
   const ki = kmInfo(S), cd = S.card;
   const worst = DOCS.filter(([k])=>!(k==="card.lease_end"&&cd.own==="own")).map(([k,l])=>({l,st:docStatus(get(S,k))})).filter(x=>x.st.cls).sort((a,b)=>a.st.n-b.st.n)[0];
   const sums = {
-    cId: `${cd.id||"—"} · ${cd.plate||"без номера"}`,
+    cId: `${normVin(cd.vin)||"без VIN"} · ${cd.plate||"без номера"}`,
     cBody: `${lbl(BODY,cd.body)} · ${fmt(S.veh.payload_t,1)} т${cd.volume_m3>0?` · ${fmt(cd.volume_m3,1)} м³`:""}`,
     cEng: `${lbl(FUEL,cd.fuel)}${cd.engine_l>0?` · ${fmt(cd.engine_l,1)} л`:""}${cd.euro?` · ${cd.euro}`:""}`,
     cOwn: `${lbl(OWN,cd.own)}${cd.buy_date?` з ${fmtDate(cd.buy_date)}`:""}`,
@@ -2039,6 +2055,8 @@ function renderFleet(c){
   });
   const dO = document.querySelector('[data-out="docs"]');
   if(dO) dO.innerHTML = `<table><tbody>${DOCS.filter(([k])=>!(k==="card.lease_end"&&cd.own==="own")).map(([k,l])=>{ const st=docStatus(get(S,k)); return `<tr><td>${l}</td><td class="n"><span class="pill ${st.cls}">${st.txt}</span></td></tr>`; }).join("")}</tbody></table><p class="small muted">Попередження вмикається за 30 днів до кінця строку.</p>`;
+  const vio = document.querySelector('[data-out="vin"]');
+  if(vio){ const vc = vinCheck(S.card.vin, S.active); vio.innerHTML = `<p class="small"><span class="pill ${vc.cls}">${vc.cls==="ok"?"✅":"⚠️"} ${esc(vc.txt)}</span></p>`; }
   const eo = document.querySelector('[data-out="eng"]');
   if(eo) eo.innerHTML = cd.norm_l100>0 ? `<p class="small">Фактична витрата ${fmt(S.veh.cons,1)} л/100 км ${S.veh.cons>cd.norm_l100*1.05?`<b style="color:var(--bad)">вища за норму на ${pct(S.veh.cons/cd.norm_l100-1)}</b>`:`<span style="color:var(--good)">у межах норми (+5%)</span>`}.</p>` : "";
   const vo = document.querySelector('[data-out="val"]');
@@ -2096,7 +2114,7 @@ function renderVal(){
     if(D.book && v.acc_date) dates.add(v.acc_date);
     const tag = v.dep_method==="accel" ? " · прискор." : v.dep_method==="km" ? " · за пробігом" : "";
     return `<tr data-uid="${x.uid}" class="${x.uid===S.active?"hl":""}">
-      <td><b>${esc(cd.id||"—")}</b></td><td>${esc(cd.plate||"—")}</td>
+      <td>${vinCell(cd)}</td><td>${esc(cd.plate||"—")}</td>
       <td>${esc([cd.make,cd.model].filter(Boolean).join(" ")||v.name)}<span class="small muted">${tag}${D.book?"":" · без обліку зносу"}</span></td>
       <td class="n">${fmt(v.price)}</td>
       <td class="n">${D.book?fmt(D.acc):"—"}</td>
@@ -2110,7 +2128,7 @@ function renderVal(){
     const t = T(); G.items.forEach(x=>{ add(t,x); add(all,x); });
     body += `<tr class="grp"><td colspan="3">${esc(G.name)} · ${t.n} авто${t.full?`, замортизовано ${t.full}`:""}</td><td class="n">${fmt(t.cost)}</td><td class="n">${t.hasBook?fmt(t.acc):"—"}</td><td class="n">${t.hasBook?fmt(t.bookv):"—"}</td><td class="n">${t.hasBook?pct(t.acc/t.cost,0):"—"}</td><td></td><td class="n">${fmt(t.m)}</td><td></td></tr>` + G.items.map(rowH).join("");
   });
-  tbl.innerHTML = `<thead><tr><th>ID</th><th>Держномер</th><th>Авто</th><th class="n">Вартість</th><th class="n">Знос</th><th class="n">Залишкова</th><th class="n">Знос %</th><th class="n">Міс.</th><th class="n">Амортизація цього міс.</th><th class="n">Остання</th></tr></thead><tbody>${body}</tbody>
+  tbl.innerHTML = `<thead><tr><th>VIN (артикул)</th><th>Держномер</th><th>Авто</th><th class="n">Вартість</th><th class="n">Знос</th><th class="n">Залишкова</th><th class="n">Знос %</th><th class="n">Міс.</th><th class="n">Амортизація цього міс.</th><th class="n">Остання</th></tr></thead><tbody>${body}</tbody>
     <tfoot><tr class="tot"><td colspan="3">Разом ${all.n} авто</td><td class="n">${fmt(all.cost)}</td><td class="n">${all.hasBook?fmt(all.acc):"—"}</td><td class="n">${all.hasBook?fmt(all.bookv):"—"}</td><td class="n">${all.hasBook?pct(all.acc/all.cost,0):"—"}</td><td></td><td class="n">${fmt(all.m)}</td><td></td></tr></tfoot>`;
   const dl = [...dates].sort(), dTxt = dl.length===1 ? ` станом на ${fmtDate(dl[0])}` : dl.length>1 ? ` (дати зносу різні: ${fmtDate(dl[0])} – ${fmtDate(dl[dl.length-1])})` : "";
   bl.innerHTML = (LAST_IMPORT ? `<div class="note small" style="margin-bottom:8px">✅ Імпорт з «${esc(LAST_IMPORT.file)}»: додано ${LAST_IMPORT.added}, оновлено ${LAST_IMPORT.upd}${LAST_IMPORT.del?", демо-авто прибрано":""}. Знос станом на ${fmtDate(LAST_IMPORT.date)}. Витрату пального, страховки, водія й пробіг кожного авто заповніть у картці — з обліку вони не імпортуються.</div>` : "")
@@ -2137,7 +2155,7 @@ function renewTableHTML(P){
   const row = x => { const d = x.d, cd = d.card, ph = x.ri.dueYM ? x.ri.dueYM.slice(0,4) : "рік";
     return `<tr data-ruid="${x.uid}" class="${d.veh.renew_skip?"skip":""}">
       <td><input type="checkbox" data-rk="veh.renew_skip" data-inv="1" ${d.veh.renew_skip?"":"checked"} aria-label="Замінювати ${esc(cd.plate||cd.id||"")}"></td>
-      <td><b>${esc(cd.id||"—")}</b> ${esc(cd.plate||"")}<div class="small muted">${esc(renewName(d))}</div></td>
+      <td><b>${esc(cd.plate||"—")}</b> <span class="small muted">${esc(renewName(d))}</span>${cd.vin?`<div class="small muted">VIN ${esc(normVin(cd.vin))}</div>`:'<div><span class="pill warn">без VIN</span></div>'}</td>
       <td><input type="text" inputmode="numeric" data-rk="card.year" value="${+cd.year>0?esc(cd.year):""}" placeholder="—" aria-label="Рік випуску ${esc(cd.plate||cd.id||"")}"></td>
       <td><div style="display:flex;gap:4px;align-items:center"><input type="text" inputmode="decimal" class="price" data-rk="veh.renew_price" value="${+d.veh.renew_price>0?esc(String(d.veh.renew_price).replace(".",",")):""}" placeholder="грн" aria-label="Ціна нового аналога ${esc(cd.plate||cd.id||"")}"><button type="button" class="cp" data-rcopy="${x.uid}" title="Скопіювати ціну на всі авто моделі «${esc(renewName(d))}»">⇩&nbsp;такі&nbsp;ж</button></div></td>
       <td><input type="text" inputmode="numeric" data-rk="veh.renew_year" value="${+d.veh.renew_year>2000?esc(d.veh.renew_year):""}" placeholder="${esc(ph)}" aria-label="Рік заміни вручну ${esc(cd.plate||cd.id||"")}"></td>
@@ -2419,7 +2437,7 @@ document.getElementById("fDrvXlsx").addEventListener("change", async e=>{
 });
 
 function findMatch(r){
-  return S.fleet.find(e=>{ const c = (e.uid===S.active ? S : e.data).card; return (r.inv && c.inv_no && c.inv_no===r.inv) || (c.plate && plateKey(c.plate)===r.plate); });
+  return S.fleet.find(e=>{ const c = (e.uid===S.active ? S : e.data).card; return (r.vin && c.vin && vinKey(c.vin)===vinKey(r.vin)) || (r.inv && c.inv_no && c.inv_no===r.inv) || (c.plate && plateKey(c.plate)===r.plate); });
 }
 let IMP = null;
 function openImp(file, g, p){
@@ -2659,6 +2677,7 @@ function onInput(e){
   else if(el.tagName==="SELECT" || el.dataset.type==="text") v = el.value;
   else if(el.dataset.opt && el.value.trim()==="") v = "";
   else v = num(el.value);
+  if(k==="card.vin"){ v = normVin(v); if(el.value!==v){ const pos = el.selectionStart; el.value = v; try{ el.setSelectionRange(pos,pos); }catch(_){} } }
   set(S,k,v);
   document.querySelectorAll(`[data-k="${k}"]`).forEach(o=>{ if(o!==el){ if(o.type==="checkbox") o.checked=v; else if(o.tagName!=="SELECT"&&o.dataset.type!=="text") o.value=String(v).replace(".", ","); else o.value=v; }});
   save();
@@ -2760,7 +2779,7 @@ function mergeState(inc){
   inc.fleet.forEach(e=>{
     if(isDemoVeh(e.data)) return;
     const c = e.data.card || {};
-    const m = S.fleet.find(x=>{ const xc = x.data.card || {}; return (c.inv_no && xc.inv_no===c.inv_no) || (c.plate && xc.plate && plateKey(xc.plate)===plateKey(c.plate)); });
+    const m = S.fleet.find(x=>{ const xc = x.data.card || {}; return (c.vin && xc.vin && vinKey(xc.vin)===vinKey(c.vin)) || (c.inv_no && xc.inv_no===c.inv_no) || (c.plate && xc.plate && plateKey(xc.plate)===plateKey(c.plate)); });
     if(m){ r.skip++; return; }
     S.fleet.push({uid: S.fleet.some(x=>x.uid===e.uid) ? newUid() : e.uid, data: clone(e.data)}); r.added++;
   });
