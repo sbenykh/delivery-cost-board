@@ -1833,19 +1833,21 @@ function reconcile(uid, k){
   return {...base, diff, tol, status: ok?"ok":"bad", txt: ok ? `збігається (Δ ${diff>0?"+":""}${fmt(diff,0)} км у межах допуску ±${fmt(tol,0)})` : `розбіжність ${diff>0?"+":""}${fmt(diff,0)} км (допуск ±${fmt(tol,0)})`};
 }
 const reconPill = r => { const ic = {ok:"✅",bad:"❌",noodo:"⚠️",nosheet:"·",nodata:"·"}[r.status]||""; const cl = {ok:"ok",bad:"bad",noodo:"warn"}[r.status]||""; return `<span class="pill ${cl}">${ic} ${esc(r.txt||"")}${r.status!=="nodata"&&r.status!=="nosheet"&&!r.final?" · попередньо":""}</span>`; };
-const DRV_ST = {work:["працює","ok"], unsure:["звільнено? уточнити","warn"], army:["ЗСУ","warn"], fired:["звільнено","bad"]};
+const DRV_ST = {work:["працює","ok"], unsure:["звільнено? уточнити","warn"], army:["ЗСУ","warn"], fired:["звільнено","bad"], noorg:["немає в оргструктурі","warn"], notdrv:["в оргструктурі не водій","warn"]};
 let LAST_DRV = null;
 function driversHTML(){
   const ids = Object.keys(S.drivers).sort((a,b)=>{ const A=S.drivers[a], B=S.drivers[b]; return ((B.active!==false)-(A.active!==false)) || (A.branch||"").localeCompare(B.branch||"","uk") || (A.name||"").localeCompare(B.name||"","uk"); });
   const msg = LAST_DRV ? `<div class="note small" style="margin-bottom:8px">✅ Імпорт з «${esc(LAST_DRV.file)}»: додано ${LAST_DRV.added}, оновлено ${LAST_DRV.upd}. Активних водіїв у довіднику: ${ids.filter(id=>S.drivers[id].active!==false).length} з ${ids.length}. Ранг (для грейдової оплати) і табельний № заповніть вручну — у відомості їх немає.</div>` : "";
   if(!ids.length) return msg + `<p class="muted small">Довідник порожній. Додайте водіїв кнопкою «➕ Додати водія» або завантажте відомість кнопкою «📥 Імпорт водіїв з Excel».</p>`;
   const roles = [["courier","Водій-кур'єр"],["cat1","Водій 1 категорії"],["cat2","Водій 2 категорії"],["other","Інше"]];
-  return msg + `<table class="drvtbl"><thead><tr><th>ПІБ</th><th>Табельний №</th><th>Посада (з відомості)</th><th>Філія</th><th>Роль</th><th>Ранг</th><th class="n">Оклад, грн</th><th>Активний</th><th></th></tr></thead><tbody>${ids.map(id=>{ const d=S.drivers[id]; return `<tr>
+  return msg + `<table class="drvtbl"><thead><tr><th>ПІБ</th><th>ID оргструктури</th><th>Табельний №</th><th>Посада</th><th>Філія</th><th>Роль</th><th>Грейд</th><th>Ранг</th><th class="n">Оклад, грн</th><th>Активний</th><th></th></tr></thead><tbody>${ids.map(id=>{ const d=S.drivers[id]; return `<tr>
     <td style="min-width:160px"><input type="text" data-type="text" data-k="drivers.${id}.name" value="${esc(d.name||"")}" placeholder="Прізвище Ім'я">${d.st&&d.st!=="work"?`<span class="pill ${DRV_ST[d.st]?DRV_ST[d.st][1]:""}">${esc(DRV_ST[d.st]?DRV_ST[d.st][0]:d.st)}</span>`:""}</td>
+    <td style="white-space:nowrap" title="${esc([d.pay_model,d.work_sched,d.form].filter(Boolean).join(" · "))}">${esc(d.org_id||"—")}</td>
     <td style="min-width:80px"><input type="text" data-type="text" data-k="drivers.${id}.tab" value="${esc(d.tab||"")}"></td>
     <td style="min-width:130px"><input type="text" data-type="text" data-k="drivers.${id}.pos" value="${esc(d.pos||"")}"></td>
     <td style="min-width:90px"><input type="text" data-type="text" data-k="drivers.${id}.branch" value="${esc(d.branch||"")}"></td>
     <td style="min-width:130px"><select data-k="drivers.${id}.role">${roles.map(([v,l])=>`<option value="${v}" ${d.role===v?"selected":""}>${l}</option>`).join("")}</select></td>
+    <td style="min-width:60px"><input type="text" data-type="text" data-k="drivers.${id}.grade" value="${esc(d.grade||"")}"></td>
     <td style="min-width:70px"><select data-k="drivers.${id}.rank">${[["","—"],...RANKS.filter(r=>r[0]!=="custom")].map(([v,l])=>`<option value="${v}" ${d.rank===v?"selected":""}>${v||"—"}</option>`).join("")}</select></td>
     <td style="min-width:90px"><input type="text" inputmode="decimal" data-k="drivers.${id}.salary" value="${+d.salary>0?esc(String(d.salary).replace(".",",")):""}" style="text-align:right"></td>
     <td style="text-align:center"><input type="checkbox" data-k="drivers.${id}.active" ${d.active!==false?"checked":""}></td>
