@@ -38,6 +38,14 @@ main{max-width:1280px;margin:0 auto;padding:14px 18px 60px}
 nav.tabs{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;gap:6px;overflow-x:auto;padding:6px 0 10px;scrollbar-width:thin}
 nav.tabs button{white-space:nowrap;border-radius:999px;padding:7px 12px}
 nav.tabs button[aria-selected=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+nav.subtabs{display:flex;gap:4px;overflow-x:auto;margin:-4px 0 12px;border-bottom:1px solid var(--line)}
+nav.subtabs button{white-space:nowrap;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:8px 12px;font-weight:600;color:var(--muted)}
+nav.subtabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--accent)}
+.cardbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:12px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.cardbar .csub{display:flex;gap:4px;flex-wrap:wrap}
+.cardbar .csub button[aria-selected=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+body.cv-val #cardFields details.grp.lvl1:not([data-open-id="cVal"]):not([data-open-id="cRen"]){display:none}
+body.cv-pass #cardFields details[data-open-id="cVal"],body.cv-pass #cardFields details[data-open-id="cRen"]{display:none}
 section.tab{display:none}
 section.tab.on{display:block}
 .grid2>*,.grid3>*{min-width:0}
@@ -220,21 +228,15 @@ dialog#askDlg::backdrop{background:rgba(15,20,30,.45)}
 <main>
   <div class="kpis" id="kpis"></div>
 
-  <nav class="tabs" role="tablist" id="tabs">
-    <button role="tab" data-t="overview">📊 Огляд</button>
-    <button role="tab" data-t="fleet">🚗 Автопарк</button>
-    <button role="tab" data-t="card">🪪 Картка авто</button>
-    <button role="tab" data-t="renew">🔄 Оновлення парку</button>
-    <button role="tab" data-t="fact">📒 Журнал факту</button>
-    <button role="tab" data-t="sheet">🗓️ Табель авто</button>
-    <button role="tab" data-t="inputs">🚚 Авто і витрати</button>
-    <button role="tab" data-t="trip">🧭 Рейс</button>
-    <button role="tab" data-t="route">📦 Розвізний маршрут</button>
-    <button role="tab" data-t="quote">💬 Оголошення ціни</button>
-    <button role="tab" data-t="sens">📈 Чутливість</button>
-    <button role="tab" data-t="soft">🛠️ Програми і форуми</button>
-    <button role="tab" data-t="method">📚 Методика і джерела</button>
-  </nav>
+  <nav class="tabs" role="tablist" id="tabs" aria-label="Розділи"></nav>
+  <nav class="subtabs" id="subtabs" aria-label="Вкладки розділу"></nav>
+  <div class="cardbar" id="cardBar" hidden>
+    <button type="button" data-goto-tab="fleet">← Таблиця</button>
+    <button type="button" data-cstep="-1" aria-label="Попереднє авто">◀</button>
+    <select id="cardPick" class="btn" aria-label="Авто" style="max-width:100%;min-width:0;flex:1 1 220px"></select>
+    <button type="button" data-cstep="1" aria-label="Наступне авто">▶</button>
+    <span class="csub" id="cardSub"></span>
+  </div>
 
   <!-- ОГЛЯД -->
   <section class="tab" id="t-overview">
@@ -272,22 +274,10 @@ dialog#askDlg::backdrop{background:rgba(15,20,30,.45)}
       <div class="tw" style="margin-top:8px"><table id="tblFleet"></table></div>
       <p class="small muted">Натисніть рядок, щоб зробити авто активним: усі вкладки рахуватимуть для нього. У кожного авто власні витрати, водій і маршрут. Сітка грейдів, чеклісти й параметри рейсу спільні.</p>
     </div>
-    <div class="card" id="valWrap">
-      <div class="blk-h"><h2>💰 Вартість і амортизація парку</h2></div>
-      <div id="valBluf" class="small" style="margin:6px 0"></div>
-      <div class="tw"><table id="tblVal"></table></div>
-      <p class="small muted">Дані «Вартість / Знос / Залишкова» — станом на дату звіту (з імпорту або картки авто). «Амортизація цього місяця» і «Остання» розраховані за методом і строком з картки авто. Натисніть рядок, щоб відкрити авто.</p>
-    </div>
-    <div class="card" id="drvWrap">
-      <div class="blk-h"><h2>👥 Довідник водіїв</h2><div class="blk-btns"><button type="button" data-act="adddrv">➕ Додати водія</button><button type="button" data-act="impdrv" title="Відомість зарплати: колонки «Посада», «Прізвище І.П.», «Оклад»">📥 Імпорт водіїв з Excel</button><input type="file" id="fDrvXlsx" accept=".xlsx" hidden></div></div>
-      <div class="tw" style="margin-top:8px"><div id="driversFields"></div></div>
-      <p class="small muted">Водії з довідника обираються в табелі. Новий водій можна додати й одразу у вікні дня табеля.</p>
-    </div>
   </section>
 
   <!-- ТАБЕЛЬ -->
   <section class="tab" id="t-card">
-<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px"><button type="button" data-goto-tab="fleet">← До автопарку</button><select id="cardPick" class="btn" aria-label="Інше авто" style="max-width:100%;min-width:0;flex:1 1 220px"></select></div>
     <div class="card" id="cardWrap">
       <div class="blk-h"><h2 id="cardTitle">🪪 Картка авто</h2><div class="blk-btns"><button type="button" data-expand="cardWrap">⊞ Розгорнути все</button><button type="button" data-collapse="cardWrap">⊟ Згорнути все</button></div></div>
       <div id="cardAlerts" style="margin-top:8px"></div>
@@ -295,7 +285,21 @@ dialog#askDlg::backdrop{background:rgba(15,20,30,.45)}
     </div>
   </section>
 
+  <section class="tab" id="t-drivers">
+    <div class="card" id="drvWrap">
+      <div class="blk-h"><h2>👥 Довідник водіїв</h2><div class="blk-btns"><button type="button" data-act="adddrv">➕ Додати водія</button><button type="button" data-act="impdrv" title="Відомість зарплати: колонки «Посада», «Прізвище І.П.», «Оклад»">📥 Імпорт водіїв з Excel</button><input type="file" id="fDrvXlsx" accept=".xlsx" hidden></div></div>
+      <div class="tw" style="margin-top:8px"><div id="driversFields"></div></div>
+      <p class="small muted">Водії з довідника обираються в табелі. Новий водій можна додати й одразу у вікні дня табеля.</p>
+    </div>
+  </section>
+
   <section class="tab" id="t-renew">
+    <div class="card" id="valWrap">
+      <div class="blk-h"><h2>💰 Вартість і амортизація парку</h2></div>
+      <div id="valBluf" class="small" style="margin:6px 0"></div>
+      <div class="tw"><table id="tblVal"></table></div>
+      <p class="small muted">Дані «Вартість / Знос / Залишкова» — станом на дату звіту (з імпорту або картки авто). «Амортизація цього місяця» і «Остання» розраховані за методом і строком з картки авто. Натисніть рядок, щоб відкрити авто.</p>
+    </div>
     <div class="bluf" id="renBluf"></div>
     <div class="grid3" id="fieldsRenew"></div>
     <div class="card">
@@ -2703,12 +2707,37 @@ document.addEventListener("click", e=>{
   save();
 });
 
+const SECTIONS = [
+  {id:"park", l:"🚗 Автопарк", tabs:[["fleet","Зведена таблиця"],["card","Картка авто"],["renew","Вартість і оновлення"],["drivers","Водії"]]},
+  {id:"acct", l:"📒 Облік", tabs:[["sheet","Табель"],["fact","Журнал факту"]]},
+  {id:"price", l:"💰 Ціна і собівартість", tabs:[["overview","Огляд"],["trip","Рейс"],["route","Розвізний маршрут"],["quote","Оголошення ціни"],["sens","Чутливість"]]},
+  {id:"ref", l:"📚 Довідка", tabs:[["method","Методика і джерела"],["soft","Програми і форуми"]]}
+];
+// вкладки картки авто: віртуальна назва → фізична секція
+const CARD_VIEWS = [["card","Паспорт","card"],["inputs","Витрати","inputs"],["cardfact","Пробіг і факт","fact"],["cardval","Вартість і оновлення","card"]];
+const TAB_PHYS = {cardfact:"fact", cardval:"card"};
+const sectionOf = name => { if(CARD_VIEWS.some(v=>v[0]===name)) return SECTIONS[0]; return SECTIONS.find(s=>s.tabs.some(t=>t[0]===name)) || SECTIONS[0]; };
+let CUR_TAB = "fleet";
 function setTab(name){
-  document.querySelectorAll("nav.tabs button").forEach(b=>{ b.setAttribute("aria-selected", b.dataset.t===name); if(b.dataset.t===name){ try{ b.scrollIntoView({inline:"center",block:"nearest"}); }catch(e){} } });
-  document.querySelectorAll("section.tab").forEach(s=>s.classList.toggle("on", s.id==="t-"+name));
+  if(!(name in TABS)) name = "fleet";
+  CUR_TAB = name;
+  const sec = sectionOf(name), isCard = CARD_VIEWS.some(v=>v[0]===name), phys = TAB_PHYS[name] || name;
+  document.getElementById("tabs").innerHTML = SECTIONS.map(s=>`<button role="tab" data-sec="${s.id}" aria-selected="${s===sec}">${s.l}</button>`).join("");
+  const subSel = isCard ? "card" : name;
+  document.getElementById("subtabs").innerHTML = sec.tabs.map(([t,l])=>`<button role="tab" data-t="${t}" aria-selected="${t===subSel}">${l}</button>`).join("");
+  const cb = document.getElementById("cardBar"); cb.hidden = !isCard;
+  document.getElementById("cardSub").innerHTML = CARD_VIEWS.map(([t,l])=>`<button type="button" data-t="${t}" aria-selected="${t===name}">${l}</button>`).join("");
+  document.body.classList.toggle("cv-val", name==="cardval");
+  document.body.classList.toggle("cv-pass", name==="card");
+  document.querySelectorAll("section.tab").forEach(s=>s.classList.toggle("on", s.id==="t-"+phys));
   try{ history.replaceState(null,"","#"+name); }catch(e){}
 }
-document.getElementById("tabs").addEventListener("click", e=>{ const b=e.target.closest("button"); if(b) setTab(b.dataset.t); });
+document.getElementById("tabs").addEventListener("click", e=>{ const b=e.target.closest("button[data-sec]"); if(!b) return; const s = SECTIONS.find(x=>x.id===b.dataset.sec); setTab(s.tabs[0][0]); });
+document.getElementById("subtabs").addEventListener("click", e=>{ const b=e.target.closest("button[data-t]"); if(b) setTab(b.dataset.t); });
+document.getElementById("cardBar").addEventListener("click", e=>{
+  const b=e.target.closest("button[data-t]"); if(b){ e.stopPropagation(); setTab(b.dataset.t); return; }
+  const st=e.target.closest("[data-cstep]"); if(st){ e.stopPropagation(); const i = S.fleet.findIndex(x=>x.uid===S.active), n = S.fleet.length; loadVehicle(S.fleet[(i + +st.dataset.cstep + n) % n].uid); }
+});
 document.addEventListener("click", e=>{ const a=e.target.closest("a[data-goto]"); if(a){ e.preventDefault(); setTab(a.dataset.goto); const h=a.getAttribute("href"); const el=h&&document.querySelector(h); if(el) el.scrollIntoView({behavior:"smooth",block:"center"}); }});
 
 const sel = document.getElementById("preset");
@@ -2716,7 +2745,7 @@ sel.addEventListener("change", e=>{ e.stopPropagation(); loadVehicle(sel.value);
 document.getElementById("cardPick").addEventListener("change", e=>{ e.stopPropagation(); loadVehicle(e.target.value); e.target.blur(); });
 document.addEventListener("click", e=>{
   const row = e.target.closest("#tblFleet tr[data-uid], #tblVal tr[data-uid]");
-  if(row){ const fromVal = !!row.closest("#tblVal"); if(row.dataset.uid!==S.active) loadVehicle(row.dataset.uid); const gid = fromVal ? "cVal" : "cId"; S.open[gid] = true; const dt = document.querySelector(`#cardWrap details[data-open-id="${gid}"]`); if(dt) dt.open = true; setTab("card"); try{ window.scrollTo(0,0); }catch(_){} return; }
+  if(row){ const fromVal = !!row.closest("#tblVal"); if(row.dataset.uid!==S.active) loadVehicle(row.dataset.uid); const gid = fromVal ? "cVal" : "cId"; S.open[gid] = true; const dt = document.querySelector(`#cardWrap details[data-open-id="${gid}"]`); if(dt) dt.open = true; setTab(fromVal ? "cardval" : "card"); try{ window.scrollTo(0,0); }catch(_){} return; }
   const gt = e.target.closest("[data-goto-tab]"); if(gt){ setTab(gt.dataset.gotoTab); return; }
   const b = e.target.closest("button[data-act]"); if(!b) return;
   const act = b.dataset.act;
@@ -2869,9 +2898,9 @@ document.getElementById("shareBar").addEventListener("click", e=>{
 window.addEventListener("beforeunload", e=>{ if(SHARED && S && stateKey(S)!==BASEKEY && !PUBLISHING){ e.preventDefault(); e.returnValue = ""; } });
 S = load();
 renderFields(); renderChecks(); render(); renderShareBar();
-const TABS = {overview:1,fleet:1,card:1,renew:1,fact:1,sheet:1,inputs:1,trip:1,route:1,quote:1,sens:1,soft:1,method:1};
-const h0 = (location.hash||"#overview").slice(1);
-setTab(h0 in TABS ? h0 : "overview");
+const TABS = {overview:1,fleet:1,card:1,cardfact:1,cardval:1,drivers:1,renew:1,fact:1,sheet:1,inputs:1,trip:1,route:1,quote:1,sens:1,soft:1,method:1};
+const h0 = (location.hash||"#fleet").slice(1);
+setTab(h0 in TABS ? h0 : "fleet");
 
 </script>
 </body>
