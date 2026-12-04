@@ -119,11 +119,22 @@ details.grp .info p{margin:4px 0}
 .pill.ok{color:var(--good);border-color:var(--good)}.pill.warn{color:var(--warn);border-color:var(--warn)}.pill.bad{color:var(--bad);border-color:var(--bad)}
 .actveh{font-size:13px;color:var(--muted);margin-top:2px}
 .actveh b{color:var(--ink)}
+.mchips{display:flex;flex-wrap:wrap;gap:6px}
+.mchips button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+input[type=month].btn{padding:5px 8px}
+.src-tag{font-size:10px;padding:0 5px;border-radius:999px;border:1px solid var(--line);color:var(--muted);margin-left:4px;white-space:nowrap}
+.src-tag.isfact{color:var(--good);border-color:var(--good)}
+.vb{display:inline-block;height:8px;border-radius:3px;vertical-align:middle;margin-right:4px}
 @media (max-width:1100px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.ladder{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:860px){.grid2,.grid3{grid-template-columns:1fr}}
 @media (max-width:560px){
-  main{padding:10px 10px 50px}header{padding:10px}
-  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi .v{font-size:17px}
+  main{padding:10px 10px 50px}header{padding:8px 10px}
+  h1{font-size:17px}.sub{display:none}.actveh{font-size:12px}
+  .btns{flex-wrap:nowrap;overflow-x:auto;width:100%;padding-bottom:2px;scrollbar-width:none}
+  .btns>*{flex:0 0 auto;font-size:12px;padding:5px 8px}
+  #preset{max-width:62vw}
+  .kpis{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:8px;margin-bottom:8px;padding-bottom:2px;scrollbar-width:none}
+  .kpi{flex:0 0 46%;scroll-snap-align:start;padding:8px 10px}.kpi .v{font-size:17px}.kpi .s{display:none}
   .f{grid-template-columns:minmax(0,1fr) 128px}
   .f.pair{grid-template-columns:1fr 1fr}.f.pair label{grid-column:1/-1}
   .bar{grid-template-columns:96px minmax(0,1fr) 84px;font-size:12px}
@@ -158,6 +169,7 @@ details.grp .info p{margin:4px 0}
   <nav class="tabs" role="tablist" id="tabs">
     <button role="tab" data-t="overview">📊 Огляд</button>
     <button role="tab" data-t="fleet">🚗 Автопарк</button>
+    <button role="tab" data-t="fact">📒 Журнал факту</button>
     <button role="tab" data-t="inputs">🚚 Авто і витрати</button>
     <button role="tab" data-t="trip">🧭 Рейс</button>
     <button role="tab" data-t="route">📦 Розвізний маршрут</button>
@@ -206,6 +218,25 @@ details.grp .info p{margin:4px 0}
       <div id="cardAlerts" style="margin-top:8px"></div>
       <div id="cardFields"></div>
     </div>
+  </section>
+
+  <!-- ЖУРНАЛ ФАКТУ -->
+  <section class="tab" id="t-fact">
+    <div class="bluf" id="factBluf"></div>
+    <div class="card">
+      <div class="blk-h"><h2 id="factTitle">📒 Журнал факту</h2>
+        <div class="blk-btns" style="align-items:center"><input type="month" id="factNewMonth" class="btn" aria-label="Місяць"><button type="button" data-act="addmonth">➕ Додати місяць</button></div></div>
+      <div id="factMonths" style="margin-top:8px"></div>
+      <p class="small muted">Журнал ведеться окремо для кожного авто, активне вибирається в шапці. Порожнє поле означає «беремо з плану». Витрати для платника ПДВ вводьте без ПДВ, крім пального: його вводьте як оплачено на АЗС.</p>
+    </div>
+    <div class="grid2">
+      <div id="factForm"></div>
+      <div>
+        <div class="card"><h2>⚖️ План / факт за місяць</h2><div id="factKpi"></div><div class="tw"><table id="tblFact"></table></div>
+          <p class="small muted">План перераховано на фактичний пробіг місяця (гнучкий бюджет): змінні витрати × факт. км, постійні — за місяць. Тому відхилення показує ефективність, а не різницю в пробігу.</p></div>
+      </div>
+    </div>
+    <div class="card"><h2>📈 Історія по місяцях</h2><div class="tw"><table id="tblFactHist"></table></div></div>
   </section>
 
   <!-- ВВОДИ -->
@@ -423,6 +454,10 @@ details.grp .info p{margin:4px 0}
 8) Точка доставки = Вартість маршруту ÷ (точки × (1 − % невдалих))
    Поріг безкоштовної доставки = Вартість точки ÷ Валова маржа%
 
+10) Журнал факту (місяць): Факт грн/км = (Σ фактичних статей; порожні — з плану) × (1 + Накладні%) ÷ (Одометр кінець − Одометр початок)
+    План на фактичний пробіг = розрахунок борду з «Пробіг за місяць» = фактичний пробіг (гнучкий бюджет)
+    Пальне факт = Сума заправок ÷ 1,2 (для платника ПДВ); л/100 км = Літри ÷ км × 100
+
 9) Паливне застереження, грн/км = (Поточна ціна − Базова) ÷ 1,2 [для платника ПДВ] × л/км</div>
       <p class="small muted">Двоставкова модель (змінні на 1 км + постійні на 1 годину роботи) відповідає підходу в українській галузевій літературі (Вісник ВНТУ, 2021). Загальна формула «(постійні + змінні + водій) ÷ пробіг» відповідає Fleetio, Geotab і ATRI.</p>
     </div>
@@ -495,7 +530,9 @@ details.grp .info p{margin:4px 0}
 "use strict";
 const MZP = 8647, ESV_MIN = 1902.34, PDFO = 0.18, VZ = 0.05, NET_K = 1 - PDFO - VZ, VAT = 0.20;
 const LS_KEY = "deliveryCostBoard.v3", LS_V2 = "deliveryCostBoard.v2", LS_OLD = "deliveryCostBoard.v1";
-const PER_VEH = ["preset","card","veh","ins","fx","rep","driver","ops","route"];
+const PER_VEH = ["preset","card","veh","ins","fx","rep","driver","ops","route","log"];
+const LOG0 = {sel:"", months:{}};
+const MONTH0 = {odo_start:"",odo_end:"",fuel_l:"",fuel_uah:"",rep_uah:"",tires_uah:"",ins_uah:"",fx_uah:"",perdiem_uah:"",other_uah:"",hours:"",points:"",parcels:"",driver_net:"",note:""};
 const CARD0 = {id:"",plate:"",make:"",model:"",modification:"",year:0,vin:"",body:"van",category:"B",gvw_t:0,volume_m3:0,pallets:0,dims:"",
   fuel:"diesel",engine_l:0,power_hp:0,euro:"",norm_l100:0,tank_l:0,own:"own",buy_date:"",lessor:"",lease_end:"",
   start_date:"",start_km:0,cur_date:"",cur_km:0,next_service_km:0,osago_to:"",kasko_to:"",gc_to:"",inspect_to:"",tacho_to:"",
@@ -513,7 +550,7 @@ const GRID0 = {R1:{b:21000,c:30000},R2:{b:21000,c:30000},R3:{b:22000,c:31000},R4
 const DRV0 = {salary_type:"net_month",salary:0,bonus:0,esv_pct:22,per_diem:0,per_diem_days:0,work_days:22,hours_day:8,
   g_rank:"R1",g_base:0,g_cap:0,plan_hours:0,fact_hours:0,rate_km:0,rate_point:15,points_month:0,rate_parcel:8,parcels_month:0};
 const clone = o => o===undefined ? undefined : JSON.parse(JSON.stringify(o));
-function mk(p){ return Object.assign({ins:Object.assign(clone(INS0),p.ins||{}), fx:Object.assign(clone(FX0),p.fx||{}), rep:Object.assign(clone(REP0),p.rep||{}), grid:clone(GRID0), driver:Object.assign(clone(DRV0),p.driver||{}), card:Object.assign(clone(CARD0),p.card||{})}, Object.fromEntries(Object.entries(p).filter(([k])=>!["ins","fx","rep","driver","card"].includes(k)))); }
+function mk(p){ return Object.assign({ins:Object.assign(clone(INS0),p.ins||{}), fx:Object.assign(clone(FX0),p.fx||{}), rep:Object.assign(clone(REP0),p.rep||{}), grid:clone(GRID0), driver:Object.assign(clone(DRV0),p.driver||{}), card:Object.assign(clone(CARD0),p.card||{}), log:clone(LOG0)}, Object.fromEntries(Object.entries(p).filter(([k])=>!["ins","fx","rep","driver","card","log"].includes(k)))); }
 
 const PRESETS = {
   van: mk({
@@ -973,6 +1010,7 @@ function dupVehicle(){
   syncActive();
   const d = pickVeh(S); d.card.id = nextId(); d.card.plate = ""; d.card.vin = ""; d.card.driver_name = ""; d.card.gps_id = "";
   d.card.start_date = todayISO(); d.card.cur_date = todayISO(); d.card.start_km = 0; d.card.cur_km = 0; d.card.next_service_km = 0;
+  d.log = clone(LOG0);
   const uid = newUid(); S.fleet.push({uid, data:d}); loadVehicle(uid);
 }
 function delVehicle(){
@@ -1012,7 +1050,7 @@ function calcDriver(s){
     const base = gr ? gr.b : d.g_base, cap = gr ? gr.c : d.g_cap;
     const planH = d.plan_hours>0 ? d.plan_hours : d.work_days*d.hours_day;
     const factH = d.fact_hours>0 ? d.fact_hours : planH;
-    const pts = d.points_month>0 ? d.points_month : pointsAuto(s);
+    const pts = d.points_override!==undefined ? d.points_override : (d.points_month>0 ? d.points_month : pointsAuto(s));
     const nBase = planH>0 ? base*factH/planH : 0, nKm = d.rate_km*km, nPts = d.rate_point*pts, nPar = d.rate_parcel*d.parcels_month;
     const sum = nBase + nKm + nPts + nPar;
     net = cap>0 ? Math.min(cap, sum) : sum;
@@ -1157,7 +1195,7 @@ function calcRoute(s,c){
 }
 
 /* ---------- рендер полів ---------- */
-function numInput(k,id){ return `<input type="text" inputmode="decimal" id="${id}" data-k="${k}" value="${esc(String(get(S,k)).replace(".", ","))}">`; }
+function numInput(k,id,opt,ph){ const v = get(S,k); const shown = (v===""||v===undefined||v===null) ? "" : String(v).replace(".", ","); return `<input type="text" inputmode="decimal" id="${id}" data-k="${k}" ${opt?`data-opt="1" placeholder="${ph||"план"}"`:""} value="${esc(shown)}">`; }
 function fieldHTML(f,cid){
   const v = get(S,f.k);
   const src = srcFor(f.k);
@@ -1176,7 +1214,7 @@ function fieldHTML(f,cid){
   if(f.t==="select") ctl = `<select id="${id}" data-k="${f.k}" ${f.rerender?'data-rerender="1"':""}>${f.o.map(([ov,ol])=>`<option value="${ov}" ${ov===v?"selected":""}>${esc(ol)}</option>`).join("")}</select>`;
   else if(f.t==="text") ctl = `<input type="text" id="${id}" data-k="${f.k}" data-type="text" value="${esc(v)}" style="text-align:left">`;
   else if(f.t==="date") ctl = `<input type="date" id="${id}" data-k="${f.k}" data-type="text" value="${esc(v||"")}">`;
-  else ctl = numInput(f.k,id);
+  else ctl = numInput(f.k,id,f.opt,f.ph);
   return `<div class="f" data-f="${f.k}"><label for="${id}">${L} ${srcA}${hint}</label><div class="inp">${ctl}${U?`<span class="u" data-u="${f.k}">${U}</span>`:""}</div></div>`;
 }
 function gridHTML(){
@@ -1226,6 +1264,7 @@ function renderFields(){
   for(const [id,g] of Object.entries(ALL_GROUPS)){ document.getElementById(id).innerHTML = groupsHTML(g,id); }
   document.getElementById("blocks").innerHTML = blocksHTML();
   document.getElementById("cardFields").innerHTML = cardHTML();
+  document.getElementById("factForm").innerHTML = factFormHTML();
   refreshFieldState();
 }
 function refreshFieldState(){
@@ -1325,6 +1364,121 @@ function renderBlocks(c){
 }
 
 const fmtDate = d => d ? d.split("-").reverse().join(".") : "—";
+const MONTHS_UA = ["січень","лютий","березень","квітень","травень","червень","липень","серпень","вересень","жовтень","листопад","грудень"];
+const monthName = k => { if(!k) return "—"; const [y,m] = k.split("-"); return `${MONTHS_UA[+m-1]} ${y}`; };
+const thisMonth = () => todayISO().slice(0,7);
+const isSet = v => !(v===""||v===undefined||v===null);
+function factKm(s, key){
+  const keys = Object.keys(s.log.months).sort(), m = s.log.months[key]; if(!m) return {start:NaN,end:NaN,km:NaN};
+  let start;
+  if(isSet(m.odo_start)) start = +m.odo_start;
+  else { const prev = keys.filter(k=>k<key).reverse().find(k=>isSet(s.log.months[k].odo_end)); start = prev ? +s.log.months[prev].odo_end : (s.card.start_km||0); }
+  const end = isSet(m.odo_end) ? +m.odo_end : NaN;
+  return {start, end, km: isFinite(end) && end>=start ? end-start : NaN};
+}
+function calcFact(s, key){
+  const m = s.log.months[key]; if(!m) return null;
+  const fk = factKm(s, key), km = fk.km;
+  if(!(km>0)) return {fk, km, ok:false};
+  const sp = clone(s); sp.ops.km_month = km;
+  const p = calc(sp);
+  const vk = s.ops.vat_payer ? 1+VAT : 1;
+  // водій (факт)
+  let drvEmp, drvSrc = "план";
+  if(isSet(m.driver_net)){ const g = +m.driver_net/NET_K; drvEmp = g + (g>0?Math.max(g,MZP)*s.driver.esv_pct/100:0); drvSrc = "факт"; }
+  else if(isSet(m.hours)||isSet(m.points)||isSet(m.parcels)){
+    const sd = clone(sp); if(isSet(m.hours)) sd.driver.fact_hours = +m.hours; if(isSet(m.points)) sd.driver.points_override = +m.points; if(isSet(m.parcels)) sd.driver.parcels_month = +m.parcels;
+    drvEmp = calcDriver(sd).employer; drvSrc = "факт";
+  } else drvEmp = p.driverMonth;
+  const row = (name, plan, fact, src) => ({name, plan, fact, src});
+  const pick = (v, plan) => isSet(v) ? [+v, "факт"] : [plan, "план"];
+  const fuelPlan = (p.fuelKm + p.adblueKm)*km;
+  const fuelFact = isSet(m.fuel_uah) ? [+m.fuel_uah/vk + p.adblueKm*km, "факт"] : [fuelPlan, "план"];
+  const rows = [
+    row("Пальне (+AdBlue за планом)", fuelPlan, fuelFact[0], fuelFact[1]),
+    row("Шини (покупка)", p.tiresKm*km, ...pick(m.tires_uah, p.tiresKm*km)),
+    row("Ремонт і ТО", p.repVarKm*km + p.repFixedM, ...pick(m.rep_uah, p.repVarKm*km + p.repFixedM)),
+    row("Амортизація і капітал", p.depKm*km + p.depMonth + p.capMonth, p.depKm*km + p.depMonth + p.capMonth, "план"),
+    row("Страхування", p.insMonth, ...pick(m.ins_uah, p.insMonth)),
+    row("Інші постійні", p.otherMonth, ...pick(m.fx_uah, p.otherMonth)),
+    row("Водій: зарплата + ЄСВ", p.driverMonth, drvEmp, drvSrc),
+    row("Добові", p.perDiemMonth, ...pick(m.perdiem_uah, p.perDiemMonth)),
+    row("Платні дороги, штрафи, інше", 0, isSet(m.other_uah)?+m.other_uah:0, isSet(m.other_uah)?"факт":"—")
+  ];
+  const dirPlan = rows.reduce((a,r)=>a+r.plan,0), dirFact = rows.reduce((a,r)=>a+r.fact,0);
+  rows.push(row("Накладні "+fmt(s.ops.overhead_pct,0)+"%", dirPlan*p.oh, dirFact*p.oh, "план %"));
+  const totPlan = dirPlan*(1+p.oh), totFact = dirFact*(1+p.oh);
+  const l100 = (isSet(m.fuel_l) && +m.fuel_l>0) ? +m.fuel_l/km*100 : NaN;
+  const price = (isSet(m.fuel_l) && +m.fuel_l>0 && isSet(m.fuel_uah)) ? +m.fuel_uah/+m.fuel_l : NaN;
+  const nFact = rows.filter(r=>r.src==="факт").length;
+  return {ok:true, fk, km, rows, totPlan, totFact, kmPlan: totPlan/km, kmFact: totFact/km, var: totFact/totPlan-1, l100, price, nFact, planCons: s.veh.cons, norm: s.card.norm_l100};
+}
+function lastFact(s){ const keys = Object.keys(s.log.months).sort().reverse(); for(const k of keys){ const f = calcFact(s,k); if(f && f.ok) return {key:k, f}; } return null; }
+function factFormHTML(){
+  const key = S.log.sel, m = S.log.months[key];
+  if(!m) return `<div class="card"><p class="muted">Додайте місяць кнопкою «➕ Додати місяць», щоб вести факт для цього авто.</p></div>`;
+  const P = `log.months.${key}.`;
+  const grade = isGrade(S);
+  const autoStart = factKm(S, key).start;
+  const groups = [
+    {g:"🛣️ Пробіг", it:[
+      {k:P+"odo_start",l:"Одометр на початок місяця",u:"км",opt:true,ph:isFinite(autoStart)?"авто: "+fmt(autoStart,0):"авто",h:"Порожньо = кінець попереднього місяця або старт у картці авто"},
+      {k:P+"odo_end",l:"Одометр на кінець місяця",u:"км",opt:true,ph:"введіть"}
+    ]},
+    {g:"⛽ Пальне", it:[
+      {k:P+"fuel_l",l:"Заправлено літрів",u:"л",opt:true},
+      {k:P+"fuel_uah",l:"Сума заправок (як оплачено, з ПДВ)",u:"грн",opt:true}
+    ]},
+    {g:"🔧 Витрати за фактом", it:[
+      {k:P+"rep_uah",l:"Ремонт і ТО (усі роботи й запчастини)",u:"грн",opt:true},
+      {k:P+"tires_uah",l:"Шини (покупка)",u:"грн",opt:true},
+      {k:P+"ins_uah",l:"Страхування за місяць",u:"грн",opt:true},
+      {k:P+"fx_uah",l:"Інші постійні (GPS, стоянка, зв'язок…)",u:"грн",opt:true},
+      {k:P+"perdiem_uah",l:"Добові",u:"грн",opt:true},
+      {k:P+"other_uah",l:"Платні дороги, штрафи, паркування, інше",u:"грн",opt:true}
+    ]},
+    {g:"👤 Водій", it:[
+      ...(grade?[
+        {k:P+"hours",l:"Відпрацьовано годин",u:"год",opt:true},
+        {k:P+"points",l:"Точок доставки",u:"шт",opt:true},
+        {k:P+"parcels",l:"Посилок перевізнику",u:"шт",opt:true}]:[]),
+      {k:P+"driver_net",l:"Нараховано на руки (якщо відомо — замінює розрахунок)",u:"грн",opt:true}
+    ]},
+    {g:"📝 Примітка", it:[{k:P+"note",l:"Примітка до місяця",t:"text"}]}
+  ];
+  return groupsHTML(groups,"fact") + `<div class="card small"><button type="button" data-act="updodo">↪ Записати одометр кінця місяця в картку авто</button> <button type="button" data-act="delmonth" style="margin-left:6px">🗑️ Видалити місяць</button></div>`;
+}
+function renderFact(){
+  const keys = Object.keys(S.log.months).sort().reverse();
+  document.getElementById("factTitle").textContent = `📒 Журнал факту: ${vehLabel(S)}`;
+  document.getElementById("factMonths").innerHTML = keys.length ? `<div class="mchips">${keys.map(k=>`<button type="button" data-act="selmonth" data-m="${k}" class="${k===S.log.sel?"on":""}">${monthName(k)}</button>`).join("")}</div>` : `<p class="muted small">Місяців ще немає.</p>`;
+  const nm = document.getElementById("factNewMonth"); if(nm && !nm.value) nm.value = thisMonth();
+  const f = S.log.sel ? calcFact(S, S.log.sel) : null;
+  const kpi = document.getElementById("factKpi"), tb = document.getElementById("tblFact");
+  if(!f){ kpi.innerHTML = ""; tb.innerHTML = ""; document.getElementById("factBluf").innerHTML = `<b>Журнал факту</b> для ${esc(vehLabel(S))}: додайте місяць і внесіть одометр, заправки та витрати — борд порівняє фактичну собівартість км із планом.`; }
+  else if(!f.ok){ kpi.innerHTML = `<p class="muted">Введіть одометр на кінець місяця (більший за початковий ${fmt(f.fk.start,0)} км).</p>`; tb.innerHTML = ""; document.getElementById("factBluf").innerHTML = `<b>${monthName(S.log.sel)}:</b> чекаю на показник одометра на кінець місяця.`; }
+  else {
+    const vcls = f.var>0.03?"var(--bad)":f.var<-0.03?"var(--good)":"var(--ink)";
+    kpi.innerHTML = `<div class="ladder" style="margin-bottom:8px">
+      <div class="step s4"><div class="l">Пробіг</div><div class="v">${fmt(f.km,0)} км</div><div class="small muted">${fmt(f.fk.start,0)} → ${fmt(f.fk.end,0)}</div></div>
+      <div class="step"><div class="l">Факт, грн/км</div><div class="v" style="color:${vcls}">${fmt(f.kmFact)}</div><div class="small muted">план ${fmt(f.kmPlan)}</div></div>
+      <div class="step"><div class="l">Витрати факт</div><div class="v">${uah(f.totFact)}</div><div class="small muted">план ${uah(f.totPlan)} (${f.var>=0?"+":""}${pct(f.var)})</div></div>
+      <div class="step"><div class="l">Пальне, л/100 км</div><div class="v">${fmt(f.l100,1)}</div><div class="small muted">план ${fmt(f.planCons,1)}${f.norm>0?` · норма ${fmt(f.norm,1)}`:""}${isFinite(f.price)?` · ${fmt(f.price)} грн/л`:""}</div></div></div>`;
+    tb.innerHTML = `<thead><tr><th>Стаття</th><th class="n">План</th><th class="n">Факт</th><th class="n">Відхилення</th></tr></thead><tbody>${
+      f.rows.map(r=>{ const d = r.fact - r.plan; return `<tr><td>${r.name}<span class="src-tag ${r.src==="факт"?"isfact":""}">${r.src}</span></td><td class="n">${uah(r.plan)}</td><td class="n">${uah(r.fact)}</td><td class="n" style="color:${d>0.5?"var(--bad)":d<-0.5?"var(--good)":"inherit"}">${d>0?"+":""}${uah(d)}</td></tr>`; }).join("")
+    }<tr class="tot"><td>Разом</td><td class="n">${uah(f.totPlan)}</td><td class="n">${uah(f.totFact)}</td><td class="n">${f.totFact-f.totPlan>0?"+":""}${uah(f.totFact-f.totPlan)}</td></tr>
+     <tr class="hl"><td><b>Собівартість 1 км</b></td><td class="n">${fmt(f.kmPlan)}</td><td class="n"><b>${fmt(f.kmFact)}</b></td><td class="n">${f.var>=0?"+":""}${pct(f.var)}</td></tr></tbody>`;
+    const big = f.rows.filter(r=>r.src==="факт").map(r=>({...r,d:r.fact-r.plan})).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d))[0];
+    document.getElementById("factBluf").innerHTML = `<b>${monthName(S.log.sel)}:</b> фактична собівартість <b>${fmt(f.kmFact)} грн/км</b> проти плану ${fmt(f.kmPlan)} (${f.var>=0?"+":""}${pct(f.var)}) на ${fmt(f.km,0)} км.${big?` Найбільше відхилення — <b>${big.name}</b>: ${big.d>0?"+":""}${uah(big.d)}.`:""}${isFinite(f.l100)&&f.planCons>0&&f.l100>f.planCons*1.05?` ⛽ Витрата пального ${fmt(f.l100,1)} л/100 км вища за план на ${pct(f.l100/f.planCons-1)}.`:""} Фактичних статей: ${f.nFact} з ${f.rows.length-1}, решта — з плану.`;
+  }
+  // історія
+  const hist = keys.map(k=>({k, f:calcFact(S,k)})).filter(x=>x.f && x.f.ok);
+  const maxKm = Math.max(1,...hist.map(x=>Math.max(x.f.kmFact,x.f.kmPlan)));
+  document.getElementById("tblFactHist").innerHTML = hist.length ? `<thead><tr><th>Місяць</th><th class="n">Пробіг</th><th class="n">л/100 км</th><th class="n">грн/л</th><th class="n">Витрати факт</th><th>грн/км: факт / план</th><th class="n">Відхилення</th></tr></thead><tbody>${
+    hist.map(({k,f})=>`<tr class="${k===S.log.sel?"hl":""}"><td>${monthName(k)}</td><td class="n">${fmt(f.km,0)}</td><td class="n">${fmt(f.l100,1)}</td><td class="n">${fmt(f.price)}</td><td class="n">${uah(f.totFact)}</td>
+      <td style="min-width:170px"><span class="vb" style="width:${(f.kmFact/maxKm*110).toFixed(0)}px;background:var(--c1)"></span>${fmt(f.kmFact)}<br><span class="vb" style="width:${(f.kmPlan/maxKm*110).toFixed(0)}px;background:var(--c7)"></span><span class="muted">${fmt(f.kmPlan)}</span></td>
+      <td class="n" style="color:${f.var>0.03?"var(--bad)":f.var<-0.03?"var(--good)":"inherit"}">${f.var>=0?"+":""}${pct(f.var)}</td></tr>`).join("")}</tbody>` : `<tbody><tr><td class="muted">Ще немає місяців з одометром.</td></tr></tbody>`;
+}
 function daysLeft(d){ if(!d) return NaN; const t = new Date(d+"T00:00:00"), n = new Date(); n.setHours(0,0,0,0); return Math.round((t-n)/86400000); }
 function docStatus(d){ const n = daysLeft(d); if(!isFinite(n)) return {txt:"не вказано",cls:"",n:Infinity}; if(n<0) return {txt:`❌ прострочено ${-n} дн.`,cls:"bad",n}; if(n<=30) return {txt:`⚠️ ${n} дн. (до ${fmtDate(d)})`,cls:"warn",n}; return {txt:`✅ до ${fmtDate(d)}`,cls:"ok",n}; }
 function kmInfo(s){
@@ -1356,7 +1510,7 @@ function renderFleet(c){
   const rows = S.fleet.map(e=>{
     const st = e.uid===S.active ? S : Object.assign(clone(S), clone(e.data));
     const cc = e.uid===S.active ? c : calc(st);
-    const ki = kmInfo(st), al = alertsFor(st);
+    const ki = kmInfo(st), al = alertsFor(st), lf = lastFact(st);
     const counted = st.card.status!=="sold";
     if(counted){ tot += isFinite(cc.total)?cc.total:0; totKm += st.ops.km_month||0; }
     if(st.card.status==="active") nAct++;
@@ -1369,10 +1523,11 @@ function renderFleet(c){
       <td class="n">${fmt(st.ops.km_month,0)}</td>
       <td class="n">${fmt(cc.costKm)}</td>
       <td class="n">${uah(cc.total)}</td>
+      <td class="n">${lf?`${fmt(lf.f.kmFact)} <span class="small muted">${monthName(lf.key)}</span>`:"—"}</td>
       <td>${al.length?al.slice(0,2).map(a=>`<span class="pill ${a.cls}">${esc(a.txt)}</span>`).join(" "):'<span class="pill ok">✅ ок</span>'}</td></tr>`;
   }).join("");
-  document.getElementById("tblFleet").innerHTML = `<thead><tr><th>ID</th><th>Держномер</th><th>Марка / модель</th><th>Статус</th><th>Водій</th><th class="n">Пройдено з початку</th><th class="n">км/міс у розрах.</th><th class="n">грн/км</th><th class="n">Витрати/міс</th><th>Строки</th></tr></thead><tbody>${rows}</tbody>
-    <tfoot><tr class="tot"><td colspan="6">Разом (без проданих)</td><td class="n">${fmt(totKm,0)}</td><td class="n">${fmt(totKm>0?tot/totKm:NaN)}</td><td class="n">${uah(tot)}</td><td></td></tr></tfoot>`;
+  document.getElementById("tblFleet").innerHTML = `<thead><tr><th>ID</th><th>Держномер</th><th>Марка / модель</th><th>Статус</th><th>Водій</th><th class="n">Пройдено з початку</th><th class="n">км/міс у розрах.</th><th class="n">План грн/км</th><th class="n">Витрати/міс</th><th class="n">Факт грн/км</th><th>Строки</th></tr></thead><tbody>${rows}</tbody>
+    <tfoot><tr class="tot"><td colspan="6">Разом (без проданих)</td><td class="n">${fmt(totKm,0)}</td><td class="n">${fmt(totKm>0?tot/totKm:NaN)}</td><td class="n">${uah(tot)}</td><td></td><td></td></tr></tfoot>`;
   document.getElementById("fleetBluf").innerHTML = `<b>Парк:</b> ${S.fleet.length} авто, у роботі ${nAct}. Витрати разом <b>${uah(tot)}/міс</b>, середня собівартість <b>${fmt(totKm>0?tot/totKm:NaN)} грн/км</b>. ${allAlerts.length?`⚠️ Потребують уваги: ${allAlerts.slice(0,4).join("; ")}${allAlerts.length>4?"…":""}.`:"✅ Прострочених строків і близького ТО немає."}`;
   // картка
   document.getElementById("cardTitle").textContent = `🪪 Картка авто: ${vehLabel(S)}`;
@@ -1409,6 +1564,7 @@ function renderFleet(c){
 function render(){
   const c = calc(S), t = calcTrip(S,c), r = calcRoute(S,c);
   renderFleet(c);
+  renderFact();
   const vatK = S.ops.vat_payer ? 1+VAT : 1, m = S.ops.margin_pct/100;
   renderBlocks(c);
 
@@ -1567,6 +1723,7 @@ function onInput(e){
   let v;
   if(el.type==="checkbox") v = el.checked;
   else if(el.tagName==="SELECT" || el.dataset.type==="text") v = el.value;
+  else if(el.dataset.opt && el.value.trim()==="") v = "";
   else v = num(el.value);
   set(S,k,v);
   document.querySelectorAll(`[data-k="${k}"]`).forEach(o=>{ if(o!==el){ if(o.type==="checkbox") o.checked=v; else if(o.tagName!=="SELECT"&&o.dataset.type!=="text") o.value=String(v).replace(".", ","); else o.value=v; }});
@@ -1585,7 +1742,7 @@ document.addEventListener("click", e=>{
 });
 
 function setTab(name){
-  document.querySelectorAll("nav.tabs button").forEach(b=>b.setAttribute("aria-selected", b.dataset.t===name));
+  document.querySelectorAll("nav.tabs button").forEach(b=>{ b.setAttribute("aria-selected", b.dataset.t===name); if(b.dataset.t===name){ try{ b.scrollIntoView({inline:"center",block:"nearest"}); }catch(e){} } });
   document.querySelectorAll("section.tab").forEach(s=>s.classList.toggle("on", s.id==="t-"+name));
   try{ history.replaceState(null,"","#"+name); }catch(e){}
 }
@@ -1602,6 +1759,10 @@ document.addEventListener("click", e=>{
   if(act==="add") addVehicle(b.dataset.p);
   else if(act==="dup") dupVehicle();
   else if(act==="del") delVehicle();
+  else if(act==="addmonth"){ const k = (document.getElementById("factNewMonth").value||thisMonth()); if(!S.log.months[k]) S.log.months[k] = clone(MONTH0); S.log.sel = k; save(); renderFields(); render(); }
+  else if(act==="selmonth"){ S.log.sel = b.dataset.m; save(); renderFields(); render(); }
+  else if(act==="delmonth"){ if(S.log.sel && confirmSafe(`Видалити дані за ${monthName(S.log.sel)} для ${S.card.id||"авто"}?`)){ delete S.log.months[S.log.sel]; S.log.sel = Object.keys(S.log.months).sort().reverse()[0]||""; save(); renderFields(); render(); } }
+  else if(act==="updodo"){ const f = factKm(S, S.log.sel); if(isFinite(f.end)){ const [y,mm] = S.log.sel.split("-").map(Number); const last = new Date(y, mm, 0); const iso = `${y}-${String(mm).padStart(2,"0")}-${String(last.getDate()).padStart(2,"0")}`; S.card.cur_km = f.end; S.card.cur_date = iso < todayISO() ? iso : todayISO(); save(); renderFields(); render(); } else alertSafe("Спершу введіть одометр на кінець місяця."); }
   else if(act==="usekm"){ const ki = kmInfo(S); if(isFinite(ki.avg)){ S.ops.km_month = Math.round(ki.avg); save(); renderFields(); render(); } }
 });
 
@@ -1644,7 +1805,7 @@ function fallbackCopy(txt,done){ const ta=document.createElement("textarea"); ta
 /* ---------- старт ---------- */
 S = load();
 renderFields(); renderChecks(); render();
-const TABS = {overview:1,fleet:1,inputs:1,trip:1,route:1,quote:1,sens:1,soft:1,method:1};
+const TABS = {overview:1,fleet:1,fact:1,inputs:1,trip:1,route:1,quote:1,sens:1,soft:1,method:1};
 const h0 = (location.hash||"#overview").slice(1);
 setTab(h0 in TABS ? h0 : "overview");
 
