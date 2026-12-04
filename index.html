@@ -94,7 +94,8 @@ ol.src-list li{margin-bottom:6px}
 details summary{cursor:pointer;font-weight:600}
 .blk-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
 .blk-h h2{margin:0}
-.blk-btns{display:flex;gap:6px}
+.blk-btns{display:flex;flex-wrap:wrap;gap:6px}
+.kv td.n{white-space:normal}
 .blk-btns button{font-size:12px;padding:4px 8px}
 .blk-tot{margin-top:6px;font-size:14px}
 details.grp{border:1px solid var(--line);border-radius:10px;margin:8px 0;background:var(--card)}
@@ -137,8 +138,17 @@ table.sheet .today{box-shadow:inset 0 0 0 2px var(--accent)}
 table.sheet .veh{position:sticky;left:0;z-index:2;background:var(--card);text-align:left;min-width:140px;max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 table.sheet thead .veh{z-index:3;background:var(--bg)}
 table.sheet .tot{font-weight:700;text-align:right;white-space:nowrap}
-dialog#dayDlg{border:1px solid var(--line);border-radius:14px;padding:0;width:min(560px,94vw);background:var(--card);color:var(--ink);box-shadow:0 10px 40px rgba(0,0,0,.25)}
-dialog#dayDlg::backdrop{background:rgba(15,20,30,.45)}
+dialog#dayDlg,dialog#impDlg{border:1px solid var(--line);border-radius:14px;padding:0;width:min(560px,94vw);background:var(--card);color:var(--ink);box-shadow:0 10px 40px rgba(0,0,0,.25)}
+dialog#impDlg{width:min(1080px,96vw);max-height:92vh}
+dialog#dayDlg::backdrop,dialog#impDlg::backdrop{background:rgba(15,20,30,.45)}
+#impDlg .dlg-b{max-height:calc(92vh - 130px);overflow:auto}
+#impDlg table{font-size:12.5px}
+#impDlg h4{margin:12px 0 4px;font-size:14px}
+#impDlg tr.off td{opacity:.45}
+.wbar{display:inline-block;width:46px;height:7px;border-radius:4px;background:var(--line);vertical-align:middle;margin-right:5px;overflow:hidden}
+.wbar i{display:block;height:100%;background:var(--accent)}
+.wbar.full i{background:var(--muted)}
+table tr.grp td{background:var(--bg);font-weight:700}
 .dlg-h{padding:12px 14px;border-bottom:1px solid var(--line)}
 .dlg-h h3{margin:0;font-size:16px}
 .dlg-b{padding:10px 14px}
@@ -238,9 +248,17 @@ dialog#dayDlg::backdrop{background:rgba(15,20,30,.45)}
         <button type="button" data-act="add" data-p="truck">➕ Фура</button>
         <button type="button" data-act="add" data-p="empty">➕ Порожнє</button>
         <button type="button" data-act="dup">📄 Дублювати активне</button>
-        <button type="button" data-act="del">🗑️ Видалити активне</button></div></div>
+        <button type="button" data-act="del">🗑️ Видалити активне</button>
+        <button type="button" data-act="impxlsx" title="Звіт з обліку (1С): назва авто з держномером, вартість, амортизація (знос), залишкова вартість">📥 Імпорт з Excel</button>
+        <input type="file" id="fXlsx" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></div></div>
       <div class="tw" style="margin-top:8px"><table id="tblFleet"></table></div>
       <p class="small muted">Натисніть рядок, щоб зробити авто активним: усі вкладки рахуватимуть для нього. У кожного авто власні витрати, водій і маршрут. Сітка грейдів, чеклісти й параметри рейсу спільні.</p>
+    </div>
+    <div class="card" id="valWrap">
+      <div class="blk-h"><h2>💰 Вартість і амортизація парку</h2></div>
+      <div id="valBluf" class="small" style="margin:6px 0"></div>
+      <div class="tw"><table id="tblVal"></table></div>
+      <p class="small muted">Дані «Вартість / Знос / Залишкова» — станом на дату звіту (з імпорту або картки авто). «Амортизація цього місяця» і «Остання» розраховані за методом і строком з картки авто. Натисніть рядок, щоб відкрити авто.</p>
     </div>
     <div class="card" id="drvWrap">
       <div class="blk-h"><h2>👥 Довідник водіїв</h2><div class="blk-btns"><button type="button" data-act="adddrv">➕ Додати водія</button></div></div>
@@ -471,7 +489,12 @@ dialog#dayDlg::backdrop{background:rgba(15,20,30,.45)}
    + Ремонт і ТО за пробігом = ТО ÷ інтервал км + Заміна вузлів ÷ інтервал км + Поточний ремонт грн/км
 
 2) Постійні за місяць (авто):
-   Амортизація (якщо «за часом») = (Вартість − Залишкова) ÷ (років × 12)
+   Амортизація, прямолінійний метод = (Вартість − Залишкова/ліквідаційна) ÷ (років × 12)
+   Амортизація, прискорене зменшення залишкової вартості:
+     річна = Залишкова на початок року × 2 ÷ років (5 років → 40%), місячна = річна ÷ 12,
+     в останній рік списується весь залишок (приклад з вашого файлу: 295 920 → 9 864; 5 918,40; 3 551,04; 2 130,62; 3 195,94 грн/міс)
+   Якщо увімкнено «Враховувати нарахований знос»: місяць графіка = за сумою накопиченого зносу,
+     після повного зносу амортизація = 0; без цієї позначки — середня сума за строк щомісяця
    Вартість капіталу = (Вартість + Залишкова) ÷ 2 × % річних ÷ 12
    + Страхування ÷ 12 = (КАСКО + ОСЦПВ + ДЦВ + Зелена карта × кількість + інші поліси) ÷ 12
      КАСКО = Страхова сума × Тариф% × (1 + розстрочка%) + Воєнні ризики (або премія з пропозиції)
@@ -581,6 +604,7 @@ dialog#dayDlg::backdrop{background:rgba(15,20,30,.45)}
   </section>
 </main>
 <dialog id="dayDlg" aria-labelledby="dlgTitle"><div id="dlgBody"></div></dialog>
+<dialog id="impDlg" aria-labelledby="impTitle"><div id="impBody"></div></dialog>
 
 <script>
 "use strict";
@@ -592,7 +616,8 @@ const MONTH0 = {odo_start:"",odo_end:"",fuel_l:"",fuel_uah:"",rep_uah:"",tires_u
 const CARD0 = {id:"",plate:"",make:"",model:"",modification:"",year:0,vin:"",body:"van",category:"B",gvw_t:0,volume_m3:0,pallets:0,dims:"",
   fuel:"diesel",engine_l:0,power_hp:0,euro:"",norm_l100:0,tank_l:0,own:"own",buy_date:"",lessor:"",lease_end:"",
   start_date:"",start_km:0,cur_date:"",cur_km:0,next_service_km:0,day_limit_km:0,osago_to:"",kasko_to:"",gc_to:"",inspect_to:"",tacho_to:"",
-  tires_size:"",tires_season:"summer",tires_date:"",status:"active",driver_name:"",branch:"",gps_id:"",equipment:"",notes:""};
+  tires_size:"",tires_season:"summer",tires_date:"",status:"active",driver_name:"",branch:"",gps_id:"",equipment:"",notes:"",inv_no:""};
+const VEH_BOOK0 = {book_on:false,acc_dep:0,acc_date:"",liq_uah:0};
 const todayISO = () => { const d=new Date(); return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10); };
 const newUid = () => "v"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 
@@ -642,6 +667,7 @@ const PRESETS = {
     clause:{base_fuel:94.64}, defer:{days:0,rate:0}, be:{price_km:0}
   })
 };
+Object.values(PRESETS).forEach(P=>{ P.veh = Object.assign(clone(VEH_BOOK0), P.veh); });
 
 /* Поля з демо-значеннями (без джерела) */
 const DEMO = {
@@ -685,16 +711,26 @@ const SAL_TYPES = [["grade","Грейдова: оклад × години + км
 const isNet = t => t.startsWith("net") || t==="grade", isDay = t => t.endsWith("day"), isGrade = s => s.driver.salary_type==="grade";
 const RANKS = [["R1","R1 (Trainee)"],["R2","R2 (Junior)"],["R3","R3 (Mid Young)"],["R4","R4 (Middle)"],["R5","R5 (Sen Young)"],["R6","R6 (Senior)"],["custom","Свої значення"]];
 
+/* Амортизація: методи і поля (спільні для вкладки «Вхідні дані» і картки авто) */
+const DEP_METHODS = [["years","Прямолінійний (рівними частками за строком)"],["accel","Прискорене зменшення залишкової вартості (норма × 2)"],["km","За пробігом (виробничий)"]];
+const DEP_FIELDS = [
+  {k:"veh.dep_method",l:"Метод амортизації",t:"select",o:DEP_METHODS,h:"Прискорений: річна сума = залишкова вартість на початок року × 2 ÷ строк (5 років → 40%), в останній рік списується весь залишок"},
+  {k:"veh.life_km",l:"Ресурс до продажу / списання",u:"км",show:s=>s.veh.dep_method==="km"},
+  {k:"veh.life_years",l:"Строк корисного використання",u:"років",show:s=>s.veh.dep_method!=="km"},
+  {k:"veh.book_on",l:"Враховувати нарахований знос (як у бухобліку)",t:"chk",h:"Амортизація в собівартості йде за графіком від уже нарахованого зносу і стає 0 після повного зносу. Вимкнено — повна сума щомісяця, ніби закладаєте оновлення авто"},
+  {k:"veh.acc_dep",l:"Накопичений знос (амортизація)",u:"грн",show:s=>s.veh.book_on},
+  {k:"veh.acc_date",l:"Знос станом на дату",t:"date",show:s=>s.veh.book_on,h:"Останній день місяця = амортизацію за цей місяць уже нараховано; будь-яка інша дата = нараховано по попередній місяць включно"},
+  {k:"veh.liq_uah",l:"Ліквідаційна вартість (бухоблік)",u:"грн",show:s=>s.veh.book_on},
+  {k:"veh.residual_pct",l:"Залишкова вартість при продажу",u:"%",show:s=>!s.veh.book_on}
+];
+
 /* Схема полів: ліва колонка */
 const F_L = [
  {g:"🚚 Автомобіль", it:[
   {k:"veh.name",l:"Назва / модель",t:"text"},
   {k:"veh.payload_t",l:"Вантажопідйомність",u:"т"},
-  {k:"veh.price",l:"Вартість авто (без ПДВ для платника)",u:"грн"},
-  {k:"veh.residual_pct",l:"Залишкова вартість при продажу",u:"%"},
-  {k:"veh.dep_method",l:"Амортизація",t:"select",o:[["km","за пробігом (змінна)"],["years","за часом (постійна)"]]},
-  {k:"veh.life_km",l:"Ресурс до продажу/списання",u:"км",show:s=>s.veh.dep_method==="km"},
-  {k:"veh.life_years",l:"Строк використання",u:"років",show:s=>s.veh.dep_method==="years"},
+  {k:"veh.price",l:"Вартість авто (первісна, без ПДВ для платника)",u:"грн"},
+  ...DEP_FIELDS,
   {k:"veh.capital_rate",l:"Вартість капіталу / % лізингу",u:"% річн.",h:"Відсоток кредиту чи лізингу або дохід, який ви втрачаєте, тримаючи гроші в авто. Рахується від середньої вартості."}
  ]},
  {g:"⛽ Пальне і шини (покупка)", it:[
@@ -854,9 +890,9 @@ const BLOCKS = [
  ]}
 ];
 
-const BODY = [["van","Суцільнометалевий фургон"],["box","Промтоварний / ізотермічний фургон"],["reefer","Рефрижератор"],["curtain","Тент"],["flatbed","Борт / платформа"],["tractor","Тягач"],["other","Інше"]];
-const FUEL = [["diesel","Дизель"],["petrol","Бензин"],["lpg","Газ / бензин"],["ev","Електро"],["hybrid","Гібрид"]];
-const OWN = [["own","Власне"],["lease","Лізинг"],["credit","Кредит"],["rent","Оренда"]];
+const BODY = [["","не вказано"],["van","Суцільнометалевий фургон"],["box","Промтоварний / ізотермічний фургон"],["reefer","Рефрижератор"],["curtain","Тент"],["flatbed","Борт / платформа"],["tractor","Тягач"],["other","Інше"]];
+const FUEL = [["","не вказано"],["diesel","Дизель"],["petrol","Бензин"],["lpg","Газ / бензин"],["ev","Електро"],["hybrid","Гібрид"]];
+const OWN = [["","не вказано"],["own","Власне"],["lease","Лізинг"],["credit","Кредит"],["rent","Оренда"]];
 const STATUS = [["active","В роботі"],["repair","У ремонті"],["reserve","Резерв"],["sold","Продано / списано"]];
 const SEASON = [["summer","Літні"],["winter","Зимові"],["all","Всесезонні"]];
 const lbl = (list,v) => (list.find(x=>x[0]===v)||["",v||"—"])[1];
@@ -893,10 +929,14 @@ const CARD_GROUPS = [
  {id:"cOwn", title:"🏷️ Володіння", fields:[
   {k:"card.own",l:"Форма володіння",t:"select",o:OWN},
   {k:"card.buy_date",l:"Дата придбання / початку договору",t:"date"},
-  {k:"veh.price",l:"Вартість придбання (у розрахунку)",u:"грн"},
-  {k:"card.lessor",l:"Лізингодавець / орендодавець / банк",t:"text",show:s=>s.card.own!=="own"},
-  {k:"card.lease_end",l:"Закінчення договору",t:"date",show:s=>s.card.own!=="own"}
+  {k:"card.lessor",l:"Лізингодавець / орендодавець / банк",t:"text",show:s=>!!s.card.own && s.card.own!=="own"},
+  {k:"card.lease_end",l:"Закінчення договору",t:"date",show:s=>!!s.card.own && s.card.own!=="own"}
  ]},
+ {id:"cVal", title:"💰 Вартість і амортизація", fields:[
+  {k:"card.inv_no",l:"Інвентарний № (бухоблік)",t:"text",h:"За ним оновлюються дані при наступному імпорті з Excel"},
+  {k:"veh.price",l:"Первісна вартість",u:"грн"},
+  ...DEP_FIELDS
+ ], out:"val"},
  {id:"cKm", title:"🛣️ Пробіг", fields:[
   {k:"card.start_date",l:"Дата початку ведення борду",t:"date"},
   {k:"card.start_km",l:"Пробіг на початок ведення борду",u:"км",h:"Показник одометра на дату початку"},
@@ -1058,7 +1098,7 @@ function loadVehicle(uid){
   S.active = uid; Object.assign(S, clone(e.data));
   save(); renderFields(); render();
 }
-function nextId(){ const nums = S.fleet.map(e=>{ const m=/(\d+)\s*$/.exec((e.data.card&&e.data.card.id)||""); return m?+m[1]:0; }); return "AV-"+String(Math.max(0,...nums)+1).padStart(3,"0"); }
+function nextId(){ const nums = S.fleet.map(e=>{ const m=/^AV-(\d+)$/i.exec(((e.data.card&&e.data.card.id)||"").trim()); return m?+m[1]:0; }); return "AV-"+String(Math.max(0,...nums)+1).padStart(3,"0"); }
 function addVehicle(p){
   syncActive();
   const d = vehDefaults(p); d.card.id = nextId(); d.card.start_date = todayISO(); d.card.cur_date = todayISO();
@@ -1131,6 +1171,54 @@ function calcDriver(s){
   return {net,gross,pdfo,vz,esv,employer,empKm,empPts,empFixed:employer-empKm-empPts,perKm,perPoint,g,
           perDay:d.work_days>0?employer/d.work_days:NaN,perHour:hours>0?employer/hours:NaN,belowMin:gross>0&&gross<MZP,esvTopUp:gross>0&&gross<MZP};
 }
+/* ---------- амортизація ---------- */
+// Помісячний графік: прямолінійний (рівні частки) або прискорене зменшення залишкової вартості (норма 2/строк від залишкової на початок року, в останній рік — увесь залишок до ліквідаційної)
+function depSchedule(cost, liq, years, method){
+  const n = Math.round(years*12), base = cost - liq;
+  if(!(base>0) || !(n>0)) return [];
+  if(method!=="accel") return Array(n).fill(base/n);
+  const out = [], rate = 2/years, Y = Math.ceil(n/12); let book = cost;
+  for(let y=0; y<Y; y++){
+    const mths = Math.min(12, n - y*12);
+    const amt = y===Y-1 ? book - liq : Math.max(0, Math.min(book*rate*mths/12, book - liq));
+    for(let i=0;i<mths;i++) out.push(amt/mths);
+    book -= amt;
+  }
+  return out;
+}
+const ymDiff = (a,b) => { const [y1,m1]=a.split("-").map(Number), [y2,m2]=b.split("-").map(Number); return (y2-y1)*12 + (m2-m1); };
+// По який місяць включно нараховано знос на дату: останній день місяця → цей місяць, інакше → попередній
+function coveredMonth(iso){
+  if(!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return "";
+  const [y,m,d] = iso.split("-").map(Number), last = new Date(y, m, 0).getDate();
+  return d>=last ? iso.slice(0,7) : shiftMonth(iso.slice(0,7), -1);
+}
+function depInfo(s, refYM){
+  const v = s.veh, book = !!v.book_on, ref = refYM || thisMonth();
+  const liq = book ? Math.max(0, +v.liq_uah||0) : v.price*v.residual_pct/100;
+  const base = Math.max(0, v.price - liq), acc = book ? Math.max(0, +v.acc_dep||0) : 0;
+  const tol = Math.max(1, base*0.0005);
+  const r = {book, liq, base, acc, method:v.dep_method, sched:[], km:0, month:0, done:NaN, idx:NaN, remaining: Math.max(0, base-acc), full:false, startYM:"", endYM:"", covYM:"", bookNow:NaN};
+  if(book && base>0 && r.remaining<=tol) r.full = true;
+  if(v.dep_method==="km"){ r.km = (!r.full && v.life_km>0) ? base/v.life_km : 0; return r; }
+  r.sched = depSchedule(v.price, liq, v.life_years, v.dep_method);
+  const n = r.sched.length;
+  if(!book){ r.month = n ? base/n : 0; return r; }   // без обліку зносу: середня сума за строк щомісяця
+  // скільки місяців графіка покриває накопичений знос
+  let cum = 0, done = 0;
+  while(done<n && cum + r.sched[done] <= acc + tol){ cum += r.sched[done]; done++; }
+  r.done = done; r.covYM = coveredMonth(v.acc_date);
+  const ahead = r.covYM ? Math.max(0, ymDiff(r.covYM, ref) - 1) : 0;   // місяці між датою зносу і поточним місяцем (розрахунково)
+  r.idx = done + ahead;
+  const extra = r.sched.slice(done, r.idx).reduce((a,b)=>a+b,0);
+  const remNow = Math.max(0, r.remaining - extra);
+  r.month = r.full ? 0 : Math.min(r.idx<n ? r.sched[r.idx] : 0, remNow);
+  if(r.month<=0.005){ r.month = 0; r.full = true; }
+  r.bookNow = v.price - acc - Math.min(extra, r.remaining);
+  if(!r.full){ r.endYM = shiftMonth(ref, n - r.idx - 1); if(r.covYM && done>0) r.startYM = shiftMonth(r.covYM, -(done-1)); }
+  return r;
+}
+
 function calc(s){
   const v=s.veh, d=s.driver, o=s.ops, I=s.ins, X=s.fx, R=s.rep;
   const fuelNet = o.vat_payer ? v.fuel_price/(1+VAT) : v.fuel_price;
@@ -1142,10 +1230,9 @@ function calc(s){
   const fuelKm = lkm*fuelNet;
   const adblueKm = lkm*v.adblue_pct/100*v.adblue_price;
   const tiresKm = v.tire_life_km>0 ? v.tire_set_cost/v.tire_life_km : 0;
-  const depBase = v.price*(1 - v.residual_pct/100);
-  const depKm = (v.dep_method==="km" && v.life_km>0) ? depBase/v.life_km : 0;
-  const depMonth = (v.dep_method==="years" && v.life_years>0) ? depBase/(v.life_years*12) : 0;
-  const capMonth = v.price*(1 + v.residual_pct/100)/2 * v.capital_rate/100/12;
+  const dep = depInfo(s);
+  const depKm = dep.km, depMonth = dep.month;
+  const capMonth = (v.price + dep.liq)/2 * v.capital_rate/100/12;
   // страхування
   const kSum = I.kasko_sum_auto ? v.price : I.kasko_sum;
   const kBase = I.kasko_premium>0 ? I.kasko_premium : kSum*I.kasko_tariff_pct/100;
@@ -1204,7 +1291,7 @@ function calc(s){
     plan:pk(repVarKm*km), acc:pk(accM), tireSvc:pk(tireSvcM), wash:pk(washM), diag:pk(diagM),
     rep:pk(repVarKm*km + repFixedM)
   };
-  return {fuelNet,drv,driverMonth,perDiemMonth,lkm,fuelKm,adblueKm,tiresKm,repVarKm,repFixedM,depKm,depMonth,capMonth,insMonth,otherMonth,
+  return {fuelNet,drv,driverMonth,perDiemMonth,lkm,fuelKm,adblueKm,tiresKm,repVarKm,repFixedM,dep,depKm,depMonth,capMonth,insMonth,otherMonth,
           kSum,kBase,kPrem,kFr,kFrTheft,kCover,accOwnCase,accCovered,toKm,partsKm,
           varKm,fixedVeh,km,e,oh,hours,direct,overhead,total,costKm,costLoadedKm,costHour,Cz0,Cp0,Pt0,Cz,Cp,fixedAll,comps,varShare,sub};
 }
@@ -1367,7 +1454,7 @@ function renderBlocks(c){
   // амортизація (лише читання)
   const ro = document.querySelector('[data-ro="gAmort"]');
   if(ro) ro.innerHTML = `<table><tbody>
-    <tr><td>Амортизація ${S.veh.dep_method==="km"?"за пробігом":"за часом"}</td><td class="n">${S.veh.dep_method==="km"?fmt(c.depKm)+" грн/км ("+uah(c.depKm*c.km)+"/міс)":uah(c.depMonth)+"/міс"}</td></tr>
+    <tr><td>Амортизація: ${esc(lbl(DEP_METHODS,S.veh.dep_method).toLowerCase())}${c.dep.book?" · з урахуванням нарахованого зносу":""}</td><td class="n">${S.veh.dep_method==="km"?fmt(c.depKm)+" грн/км ("+uah(c.depKm*c.km)+"/міс)":uah(c.depMonth)+"/міс"}${c.dep.full?' <span class="pill">повністю замортизовано</span>':""}</td></tr>
     <tr><td>Вартість капіталу (${fmt(S.veh.capital_rate,1)}% річних)</td><td class="n">${uah(c.capMonth)}/міс</td></tr></tbody></table>
     <p class="small muted">Змінюється у картці «🚚 Автомобіль» ліворуч. Амортизація за пробігом входить у змінні (Cz).</p>`;
   // КАСКО
@@ -1771,6 +1858,7 @@ function renderFleet(c){
     cOwn: `${lbl(OWN,cd.own)}${cd.buy_date?` з ${fmtDate(cd.buy_date)}`:""}`,
     cKm: isFinite(ki.driven) ? `+${fmt(ki.driven,0)} км з ${fmtDate(cd.start_date)}` : `старт: ${fmt(cd.start_km,0)} км`,
     cDocs: worst ? `${worst.l}: ${worst.st.txt}` : "строки не заповнені",
+    cVal: S.veh.price>0 ? `${uah(S.veh.price)}${c.dep.book?` · знос ${pct(c.dep.acc/S.veh.price,0)}`:""} · ${c.dep.full?"замортизовано":S.veh.dep_method==="km"?fmt(c.depKm)+" грн/км":uah(c.depMonth)+"/міс"}` : "вартість не вказана",
     cTires: [cd.tires_size, lbl(SEASON,cd.tires_season)].filter(Boolean).join(" · "),
     cAssign: `${lbl(STATUS,cd.status)}${cd.driver_name?` · ${cd.driver_name}`:""}`,
     cNotes: cd.equipment || ""
@@ -1795,7 +1883,256 @@ function renderFleet(c){
   if(dO) dO.innerHTML = `<table><tbody>${DOCS.filter(([k])=>!(k==="card.lease_end"&&cd.own==="own")).map(([k,l])=>{ const st=docStatus(get(S,k)); return `<tr><td>${l}</td><td class="n"><span class="pill ${st.cls}">${st.txt}</span></td></tr>`; }).join("")}</tbody></table><p class="small muted">Попередження вмикається за 30 днів до кінця строку.</p>`;
   const eo = document.querySelector('[data-out="eng"]');
   if(eo) eo.innerHTML = cd.norm_l100>0 ? `<p class="small">Фактична витрата ${fmt(S.veh.cons,1)} л/100 км ${S.veh.cons>cd.norm_l100*1.05?`<b style="color:var(--bad)">вища за норму на ${pct(S.veh.cons/cd.norm_l100-1)}</b>`:`<span style="color:var(--good)">у межах норми (+5%)</span>`}.</p>` : "";
+  const vo = document.querySelector('[data-out="val"]');
+  if(vo) vo.innerHTML = valOutHTML(S, c.dep, c);
+  renderVal();
 }
+const ym2 = k => k ? `${k.slice(5,7)}.${k.slice(0,4)}` : "—";
+const wbar = (p, full) => `<span class="wbar${full?" full":""}"><i style="width:${Math.max(0,Math.min(100,(p||0)*100))}%"></i></span>`;
+function valOutHTML(s, D, c){
+  const v = s.veh;
+  if(!(v.price>0)) return `<p class="small muted">Вкажіть первісну вартість, щоб побачити графік амортизації.</p>`;
+  const rows = [];
+  rows.push(["Метод", esc(lbl(DEP_METHODS,v.dep_method)) + (v.dep_method!=="km"?`, ${fmt(v.life_years,0)} р. (${fmt(Math.round(v.life_years*12),0)} міс.)`:`, ресурс ${fmt(v.life_km,0)} км`)]);
+  rows.push([D.book?"Ліквідаційна вартість":"Залишкова при продажу", uah(D.liq,2)]);
+  if(D.book){
+    rows.push([`Накопичений знос${v.acc_date?` на ${fmtDate(v.acc_date)}`:""}`, `${uah(D.acc,2)} (${pct(D.acc/v.price,1)})`]);
+    rows.push(["Залишкова (балансова) вартість на цю дату", `<b>${uah(v.price-D.acc,2)}</b>`]);
+    if(v.dep_method!=="km"){
+      rows.push(["Нараховано місяців за графіком", D.full ? `${D.sched.length} з ${D.sched.length} — повністю` : `${D.done} з ${D.sched.length}`]);
+      if(D.startYM) rows.push(["Початок нарахування (розрахунково зі суми зносу)", `≈ ${ym2(D.startYM)}`]);
+      if(!D.covYM) rows.push(["⚠️ Дата зносу", "не вказана — вважаю, що знос нараховано по минулий місяць"]);
+    }
+  }
+  rows.push([`Амортизація в собівартості, ${monthName(thisMonth()).toLowerCase()}`, v.dep_method==="km" ? `<b>${fmt(D.km)} грн/км</b> (${uah(D.km*(c?c.km:0))}/міс)` : `<b>${uah(D.month,2)}</b>${D.full?" — авто повністю замортизоване":""}`]);
+  if(D.book && v.dep_method!=="km") rows.push(["Остання амортизація", D.full ? "уже завершено" : ym2(D.endYM)]);
+  let html = `<table class="kv"><tbody>${rows.map(([a,b])=>`<tr><td>${a}</td><td class="n">${b}</td></tr>`).join("")}</tbody></table>`;
+  if(v.dep_method!=="km" && v.life_years>0){
+    const sl = depSchedule(v.price, D.liq, v.life_years, "years"), ac = depSchedule(v.price, D.liq, v.life_years, "accel");
+    const Y = Math.ceil(sl.length/12), curY = (D.book && !D.full && isFinite(D.idx)) ? Math.floor(D.idx/12) : -1;
+    let cs = 0, ca = 0; const tr = [];
+    for(let y=0;y<Y;y++){
+      const a = sl.slice(y*12,y*12+12), b = ac.slice(y*12,y*12+12);
+      const sa = a.reduce((p,q)=>p+q,0), sb = b.reduce((p,q)=>p+q,0); cs += sa; ca += sb;
+      tr.push(`<tr class="${y===curY?"hl":""}"><td>${y+1}-й рік${y===curY?" ◀ зараз":""}</td><td class="n">${fmt(a[0]||0)}</td><td class="n">${fmt(sa)}</td><td class="n">${fmt(v.price-cs)}</td><td class="n">${fmt(b[0]||0)}</td><td class="n">${fmt(sb)}</td><td class="n">${fmt(v.price-ca)}</td></tr>`);
+    }
+    const bs = m => v.dep_method===m ? ' style="color:var(--accent)"' : "";
+    html += `<details class="grp lvl2" data-open-id="cValSch" ${S.open.cValSch?"open":""}><summary><span class="st">📉 Графік амортизації: два методи на цій сумі</span><span class="sv">${v.dep_method==="accel"?"прискорений":"прямолінійний"}</span></summary><div class="gb"><div class="tw"><table>
+      <thead><tr><th rowspan="2">Рік</th><th colspan="3" class="n"${bs("years")}>Прямолінійний</th><th colspan="3" class="n"${bs("accel")}>Прискорений (× 2)</th></tr>
+      <tr><th class="n">міс.</th><th class="n">за рік</th><th class="n">залишкова</th><th class="n">міс.</th><th class="n">за рік</th><th class="n">залишкова</th></tr></thead>
+      <tbody>${tr.join("")}</tbody></table></div>
+      <p class="small muted">База: ${uah(v.price-D.liq,2)} (вартість мінус ${D.book?"ліквідаційна":"залишкова при продажу"}). Прискорений: норма ${fmt(200/v.life_years,0)}% від залишкової вартості на початок року, місячна сума = річна ÷ 12, в останній рік — увесь залишок. Метод, що діє для авто, виділено кольором.</p></div></details>`;
+  }
+  return html;
+}
+let LAST_IMPORT = null;
+function renderVal(){
+  const items = S.fleet.map(e=>{ const d = e.uid===S.active ? S : e.data; return {uid:e.uid, d, D:depInfo(d)}; }).filter(x=>x.d.veh.price>0);
+  const tbl = document.getElementById("tblVal"), bl = document.getElementById("valBluf");
+  if(!items.length){ tbl.innerHTML = ""; bl.innerHTML = `Вартість авто ще не вказана. Натисніть «📥 Імпорт з Excel» вище, щоб завантажити вартість і знос з обліку, або заповніть «💰 Вартість і амортизація» в картці авто.`; return; }
+  const groups = []; items.forEach(x=>{ const g = x.d.card.branch || "Без підрозділу"; let G = groups.find(q=>q.name===g); if(!G){ G = {name:g, items:[]}; groups.push(G); } G.items.push(x); });
+  const T = () => ({n:0, cost:0, acc:0, bookv:0, m:0, full:0, hasBook:0});
+  const add = (t,x) => { t.n++; t.cost += x.d.veh.price; if(x.D.book){ t.acc += x.D.acc; t.bookv += x.d.veh.price - x.D.acc; t.hasBook++; } t.m += x.d.veh.dep_method==="km" ? x.D.km*(x.d.ops.km_month||0) : x.D.month; if(x.D.full) t.full++; };
+  const all = T(); const dates = new Set();
+  const rowH = x => { const v = x.d.veh, cd = x.d.card, D = x.D, n = D.sched.length;
+    if(D.book && v.acc_date) dates.add(v.acc_date);
+    const tag = v.dep_method==="accel" ? " · прискор." : v.dep_method==="km" ? " · за пробігом" : "";
+    return `<tr data-uid="${x.uid}" class="${x.uid===S.active?"hl":""}">
+      <td><b>${esc(cd.id||"—")}</b></td><td>${esc(cd.plate||"—")}</td>
+      <td>${esc([cd.make,cd.model].filter(Boolean).join(" ")||v.name)}<span class="small muted">${tag}${D.book?"":" · без обліку зносу"}</span></td>
+      <td class="n">${fmt(v.price)}</td>
+      <td class="n">${D.book?fmt(D.acc):"—"}</td>
+      <td class="n">${D.book?fmt(v.price-D.acc):"—"}</td>
+      <td class="n" style="white-space:nowrap">${D.book?wbar(D.acc/v.price, D.full)+pct(D.acc/v.price,0):"—"}</td>
+      <td class="n">${D.book&&v.dep_method!=="km"&&n?(D.full?`${n}/${n}`:`${D.done}/${n}`):"—"}</td>
+      <td class="n">${v.dep_method==="km"?fmt(D.km)+" грн/км":D.full?'<span class="muted">0</span>':fmt(D.month)}</td>
+      <td class="n">${D.book&&v.dep_method!=="km"?(D.full?'<span class="pill">завершено</span>':ym2(D.endYM)):"—"}</td></tr>`; };
+  let body = "";
+  groups.forEach(G=>{
+    const t = T(); G.items.forEach(x=>{ add(t,x); add(all,x); });
+    body += `<tr class="grp"><td colspan="3">${esc(G.name)} · ${t.n} авто${t.full?`, замортизовано ${t.full}`:""}</td><td class="n">${fmt(t.cost)}</td><td class="n">${t.hasBook?fmt(t.acc):"—"}</td><td class="n">${t.hasBook?fmt(t.bookv):"—"}</td><td class="n">${t.hasBook?pct(t.acc/t.cost,0):"—"}</td><td></td><td class="n">${fmt(t.m)}</td><td></td></tr>` + G.items.map(rowH).join("");
+  });
+  tbl.innerHTML = `<thead><tr><th>ID</th><th>Держномер</th><th>Авто</th><th class="n">Вартість</th><th class="n">Знос</th><th class="n">Залишкова</th><th class="n">Знос %</th><th class="n">Міс.</th><th class="n">Амортизація цього міс.</th><th class="n">Остання</th></tr></thead><tbody>${body}</tbody>
+    <tfoot><tr class="tot"><td colspan="3">Разом ${all.n} авто</td><td class="n">${fmt(all.cost)}</td><td class="n">${all.hasBook?fmt(all.acc):"—"}</td><td class="n">${all.hasBook?fmt(all.bookv):"—"}</td><td class="n">${all.hasBook?pct(all.acc/all.cost,0):"—"}</td><td></td><td class="n">${fmt(all.m)}</td><td></td></tr></tfoot>`;
+  const dl = [...dates].sort(), dTxt = dl.length===1 ? ` станом на ${fmtDate(dl[0])}` : dl.length>1 ? ` (дати зносу різні: ${fmtDate(dl[0])} – ${fmtDate(dl[dl.length-1])})` : "";
+  bl.innerHTML = (LAST_IMPORT ? `<div class="note small" style="margin-bottom:8px">✅ Імпорт з «${esc(LAST_IMPORT.file)}»: додано ${LAST_IMPORT.added}, оновлено ${LAST_IMPORT.upd}${LAST_IMPORT.del?", демо-авто прибрано":""}. Знос станом на ${fmtDate(LAST_IMPORT.date)}. Витрату пального, страховки, водія й пробіг кожного авто заповніть у картці — з обліку вони не імпортуються.</div>` : "")
+    + `<b>Первісна вартість парку ${uah(all.cost)}</b>${all.hasBook?`, знос ${uah(all.acc)} (${pct(all.acc/all.cost,1)}), <b>залишкова ${uah(all.bookv)}</b>${dTxt}`:""}. Амортизація цього місяця в собівартості: <b>${uah(all.m)}</b>.`
+    + (all.full ? ` Повністю замортизовано <b>${all.full} з ${all.n}</b> авто: у них амортизація = 0, тому собівартість нижча, але оновлення парку в ціну не закладене. Щоб закласти, вимкніть «Враховувати нарахований знос» у картці авто й вкажіть вартість заміни.` : "");
+}
+
+/* ---------- імпорт з Excel (.xlsx) без сторонніх бібліотек ---------- */
+async function unzipXlsx(buf){
+  const dv = new DataView(buf), u8 = new Uint8Array(buf), td = new TextDecoder("utf-8");
+  let eocd = -1;
+  for(let i=u8.length-22; i>=Math.max(0,u8.length-65557); i--){ if(dv.getUint32(i,true)===0x06054b50){ eocd = i; break; } }
+  if(eocd<0) throw new Error("це не файл .xlsx");
+  const cnt = dv.getUint16(eocd+10,true); let p = dv.getUint32(eocd+16,true); const files = {};
+  for(let k=0;k<cnt;k++){
+    if(dv.getUint32(p,true)!==0x02014b50) break;
+    const nlen = dv.getUint16(p+28,true), elen = dv.getUint16(p+30,true), clen = dv.getUint16(p+32,true);
+    files[td.decode(u8.subarray(p+46,p+46+nlen))] = {method:dv.getUint16(p+10,true), csize:dv.getUint32(p+20,true), loff:dv.getUint32(p+42,true)};
+    p += 46+nlen+elen+clen;
+  }
+  const read = async name => {
+    const f = files[name]; if(!f) return null;
+    const st = f.loff + 30 + dv.getUint16(f.loff+26,true) + dv.getUint16(f.loff+28,true), data = u8.subarray(st, st+f.csize);
+    if(f.method===0) return td.decode(data);
+    if(f.method!==8) throw new Error("невідомий метод стиснення у файлі");
+    if(typeof DecompressionStream==="undefined") throw new Error("браузер застарий для читання .xlsx (потрібен свіжий Chrome, Edge, Safari або Firefox)");
+    return td.decode(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
+  };
+  return {names:Object.keys(files), read};
+}
+async function readXlsx(file){
+  const z = await unzipXlsx(await file.arrayBuffer());
+  const NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main", RNS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+  const xml = s => new DOMParser().parseFromString(s, "application/xml");
+  const ss = [], sst = await z.read("xl/sharedStrings.xml");
+  if(sst) for(const si of xml(sst).getElementsByTagNameNS(NS,"si")){ let t = ""; for(const x of si.getElementsByTagNameNS(NS,"t")){ if(x.parentNode && x.parentNode.localName==="rPh") continue; t += x.textContent; } ss.push(t); }
+  let path = null;
+  try{ const wb = xml(await z.read("xl/workbook.xml")), sh = wb.getElementsByTagNameNS(NS,"sheet")[0], rid = sh.getAttributeNS(RNS,"id");
+       for(const r of xml(await z.read("xl/_rels/workbook.xml.rels")).getElementsByTagName("Relationship")) if(r.getAttribute("Id")===rid){ const t = r.getAttribute("Target"); path = t.startsWith("/") ? t.slice(1) : "xl/"+t.replace(/^\.\//,""); } }catch(e){}
+  if(!path || !z.names.includes(path)) path = z.names.filter(n=>/^xl\/worksheets\/sheet\d+\.xml$/.test(n)).sort()[0];
+  if(!path) throw new Error("у файлі немає аркушів");
+  const cells = new Map(); let maxR = 0;
+  for(const c of xml(await z.read(path)).getElementsByTagNameNS(NS,"c")){
+    const m = /^([A-Z]+)(\d+)$/.exec(c.getAttribute("r")||""); if(!m) continue;
+    let ci = 0; for(const ch of m[1]) ci = ci*26 + ch.charCodeAt(0) - 64; ci--;
+    const r = +m[2], t = c.getAttribute("t"), vEl = c.getElementsByTagNameNS(NS,"v")[0];
+    let v = null;
+    if(t==="s"){ if(vEl) v = ss[+vEl.textContent]; }
+    else if(t==="inlineStr") v = [...c.getElementsByTagNameNS(NS,"t")].map(x=>x.textContent).join("");
+    else if(t==="str") v = vEl ? vEl.textContent : null;
+    else if(!t || t==="n"){ if(vEl){ const n = parseFloat(vEl.textContent); v = isFinite(n) ? n : null; } }
+    if(typeof v==="string"){ v = v.replace(/\s+/g," ").trim(); if(!v) v = null; }
+    if(v===null || v===undefined) continue;
+    cells.set(r+","+ci, v); if(r>maxR) maxR = r;
+  }
+  let modified = "";
+  try{ const cp = await z.read("docProps/core.xml"); const mm = cp && /<dcterms:modified[^>]*>(\d{4}-\d{2}-\d{2})/.exec(cp); if(mm) modified = mm[1]; }catch(e){}
+  return {cells, maxR, modified};
+}
+const LAT2CYR = {A:"А",B:"В",C:"С",E:"Е",H:"Н",I:"І",K:"К",M:"М",O:"О",P:"Р",T:"Т",X:"Х"};
+const toCyr = s => String(s||"").split("").map(ch=>{ const u = ch.toUpperCase(), o = u.length===1 ? u : ch; return LAT2CYR[o]||o; }).join("");
+const plateKey = s => toCyr(s).replace(/[\s-]/g,"");
+function parseVehDesc(desc){
+  const up = toCyr(desc);
+  const m = /(^|[^A-ZА-ЯІЇЄҐ0-9])([АВСЕНІКМОРТХ]{2}) ?(\d{4}) ?([АВСЕНІКМОРТХ]{2})(?![A-ZА-ЯІЇЄҐ0-9])/.exec(up);
+  let plate = "", rest = desc, vin = "", inv = "";
+  if(m){ plate = m[2]+m[3]+m[4]; const st = m.index + m[1].length; rest = desc.slice(0,st) + " " + desc.slice(m.index + m[0].length); }
+  rest = rest.replace(/\bVIN\s*:?\s*([A-HJ-NPR-Z0-9]{17})\b/i, (_,x)=>{ vin = x.toUpperCase(); return " "; });
+  rest = rest.replace(/(^|[\s,])(\d{2}-\d{6}|\d{5})(?=$|[\s,])/, (_,a,x)=>{ inv = x; return a+" "; });
+  rest = rest.replace(/автомобіль/gi," ").replace(/\s+/g," ").trim();
+  const name = rest.split(/,(?=\s|$)/)[0].replace(/^[\s,]+|[\s,]+$/g,"").trim();
+  const tok = name.split(" ");
+  return {plate, inv, vin, name, make: tok[0]||"", model: tok.slice(1).join(" ")};
+}
+function parseFleetGrid(g){
+  const at = (r,c) => g.cells.get(r+","+c), isNum = x => typeof x==="number" && isFinite(x);
+  const blocks = [];
+  g.cells.forEach((v,key)=>{ if(typeof v==="string" && /^(первісна )?вартість$/i.test(v)){ const [r,c] = key.split(",").map(Number); let b = blocks.find(q=>q.cost===c); if(!b){ b = {cost:c, hdrs:[]}; blocks.push(b); } b.hdrs.push(r); } });
+  if(!blocks.length) return {error:"не знайдено колонку «Вартість». Потрібен звіт, де в рядку назва авто з держномером, а в колонках «Вартість», «Амортизація (знос)», «Залишкова вартість»."};
+  blocks.sort((a,b)=>a.cost-b.cost);
+  blocks.forEach((b,i)=>{
+    const h = b.hdrs[0], txt = c => String(at(h,c)||"");
+    b.dep = [1,2,3].map(k=>b.cost+k).find(c=>/аморт|знос/i.test(txt(c))) ?? b.cost+1;
+    b.res = [1,2,3].map(k=>b.cost+k).find(c=>/залишков/i.test(txt(c))) ?? b.cost+2;
+    b.from = i ? Math.max(blocks[i-1].dep, blocks[i-1].res)+1 : 0;
+  });
+  const rows = [], skipped = [], seen = new Set();
+  for(const b of blocks){
+    let group = "";
+    for(let r=1; r<=g.maxR; r++){
+      if(b.hdrs.includes(r)) continue;
+      const texts = []; for(let c=b.from; c<b.cost; c++){ const x = at(r,c); if(typeof x==="string") texts.push(x); }
+      const cost = at(r,b.cost), dep = at(r,b.dep), res = at(r,b.res);
+      if(!isNum(cost) && !isNum(dep) && !isNum(res)){ if(texts.length) group = texts[0]; continue; }
+      if(!isNum(cost) || !texts.length) continue;
+      const desc = texts.join(" "), p = parseVehDesc(desc);
+      if(!p.plate){ skipped.push({r, desc, cost}); continue; }
+      const d = isNum(dep) ? dep : 0, rf = isNum(res) ? res : null, resid = rf===null ? cost - d : rf;
+      const full = resid <= cost*0.01 + 1e-9, base = cost - (full ? Math.max(0,resid) : 0);
+      const key = p.inv ? "i:"+p.inv : "p:"+p.plate, dup = seen.has(key) || seen.has("p:"+p.plate); seen.add(key); seen.add("p:"+p.plate);
+      rows.push(Object.assign({key:rows.length, r, group: group||"Без підрозділу", desc, cost, dep:d, res:resid, resFile:rf, ok: Math.abs(cost-d-resid)<0.05, full, months: base>0 ? d/(base/60) : NaN, dup, sel:!dup}, p));
+    }
+  }
+  return {rows, skipped};
+}
+function findMatch(r){
+  return S.fleet.find(e=>{ const c = (e.uid===S.active ? S : e.data).card; return (r.inv && c.inv_no && c.inv_no===r.inv) || (c.plate && plateKey(c.plate)===r.plate); });
+}
+let IMP = null;
+function openImp(file, g, p){
+  syncActive();
+  p.rows.forEach(r=>{ const e = findMatch(r); r.match = e ? e.uid : ""; r.matchLabel = e ? (vehData(e.uid).card.id||"") : ""; });
+  const matched = new Set(p.rows.map(r=>r.match).filter(Boolean));
+  const demo = S.fleet.find(e=>{ const d = vehData(e.uid); return d.preset==="van" && !d.card.plate && !d.card.inv_no && !Object.keys((d.log&&d.log.months)||{}).length && !matched.has(e.uid) && !Object.values(S.sheet||{}).some(mo=>mo[e.uid] && Object.keys(mo[e.uid]).length); });
+  IMP = {file, rows:p.rows, skipped:p.skipped, date: g.modified || todayISO(), modified: g.modified, demoUid: demo ? demo.uid : "", delDemo: !!demo};
+  renderImp();
+  const dl = document.getElementById("impDlg"); try{ dl.showModal(); }catch(e){ dl.setAttribute("open",""); }
+}
+function renderImp(){
+  const R = IMP.rows, groups = [...new Set(R.map(r=>r.group))], nSel = R.filter(r=>r.sel).length;
+  const mFmt = r => r.full ? "60 ✔" : (Math.abs(r.months-Math.round(r.months))<0.02 ? fmt(Math.round(r.months),0) : fmt(r.months,1));
+  const grpHTML = grp => {
+    const rs = R.filter(r=>r.group===grp), t = rs.filter(r=>r.sel).reduce((a,r)=>(a.c+=r.cost,a.d+=r.dep,a.r+=r.res,a),{c:0,d:0,r:0});
+    return `<h4><label><input type="checkbox" data-impg="${esc(grp)}" ${rs.every(r=>r.sel)?"checked":""}> ${esc(grp)}</label> <span class="small muted">· ${rs.length} авто, повністю замортизовано ${rs.filter(r=>r.full).length}</span></h4>
+    <div class="tw"><table><thead><tr><th></th><th>Інв. №</th><th>Держномер</th><th>Авто</th><th class="n">Вартість</th><th class="n">Знос</th><th class="n">Залишкова</th><th class="n">Знос %</th><th class="n">Міс. з 60</th><th>У борді</th><th>Перевірка</th></tr></thead><tbody>
+    ${rs.map(r=>`<tr class="${r.sel?"":"off"}"><td><input type="checkbox" data-impr="${r.key}" ${r.sel?"checked":""} ${r.dup?"disabled":""} aria-label="Імпортувати ${esc(r.plate)}"></td><td style="white-space:nowrap">${esc(r.inv||"—")}</td><td style="white-space:nowrap"><b>${esc(r.plate)}</b></td><td>${esc(r.name)}${r.vin?`<div class="small muted">VIN ${esc(r.vin)}</div>`:""}</td><td class="n">${fmt(r.cost)}</td><td class="n">${fmt(r.dep)}</td><td class="n">${fmt(r.res)}</td><td class="n" style="white-space:nowrap">${wbar(r.cost?r.dep/r.cost:0, r.full)}${pct(r.cost?r.dep/r.cost:NaN,0)}</td><td class="n">${mFmt(r)}</td><td style="white-space:nowrap">${r.match?`🔄 оновити ${esc(r.matchLabel)}`:"➕ нове"}</td><td>${r.dup?'<span class="pill warn">дубль, пропущено</span>':r.ok?'<span class="pill ok">✅ сходиться</span>':`<span class="pill warn">⚠️ різниця ${fmt(r.cost-r.dep-r.res)}</span>`}</td></tr>`).join("")}
+    </tbody><tfoot><tr class="tot"><td colspan="4">Разом обрано</td><td class="n">${fmt(t.c)}</td><td class="n">${fmt(t.d)}</td><td class="n">${fmt(t.r)}</td><td class="n">${pct(t.c?t.d/t.c:NaN,0)}</td><td colspan="3"></td></tr></tfoot></table></div>`;
+  };
+  const demoD = IMP.demoUid ? vehData(IMP.demoUid) : null;
+  document.getElementById("impBody").innerHTML = `<div class="dlg-h"><h3 id="impTitle">📥 Імпорт авто з Excel</h3><div class="small muted">${esc(IMP.file)} · знайдено ${R.length} авто${IMP.skipped.length?`, пропущено рядків без держномера: ${IMP.skipped.length}`:""}</div></div>
+    <div class="dlg-b">
+      <div class="f" style="max-width:520px"><label for="impDate">Знос станом на дату <span class="h">У звіті дати немає. За замовчуванням — дата останнього збереження файлу${IMP.modified?` (${fmtDate(IMP.modified)})`:""}. Вкажіть дату, на яку сформовано звіт.</span></label><div class="inp"><input type="date" id="impDate" value="${esc(IMP.date)}"></div></div>
+      <div class="info small" style="margin:6px 0">Що потрапить у борд: держномер, марка й модель, інвентарний № (стане ID авто), VIN, підрозділ (назва групи у файлі), первісна вартість, накопичений знос. Для повністю замортизованих — ліквідаційна вартість = залишок за файлом. Нові авто: метод прямолінійний, строк 5 років, облік зносу увімкнено — змініть у картці, якщо для авто інакше. Для вже наявних авто (збіг за інв. № або держномером) оновлюються лише вартість і знос.</div>
+      ${groups.map(grpHTML).join("")}
+      ${IMP.skipped.length?`<details class="small" style="margin-top:8px"><summary>Пропущені рядки без держномера (${IMP.skipped.length})</summary><ul>${IMP.skipped.map(x=>`<li>рядок ${x.r}: ${esc(x.desc)} — ${fmt(x.cost)}</li>`).join("")}</ul></details>`:""}
+      ${demoD?`<label class="small" style="display:block;margin-top:10px"><input type="checkbox" id="impDemo" ${IMP.delDemo?"checked":""}> Прибрати демо-авто ${esc(vehLabel(demoD))}: у ньому немає ваших даних (держномера, журналу, табеля)</label>`:""}
+    </div>
+    <div class="dlg-f"><span class="small muted" style="align-self:center">Дані зберігаються лише у вашому браузері.</span><span style="display:flex;gap:6px"><button type="button" data-impact="cancel">Скасувати</button><button type="button" class="primary" data-impact="go" ${nSel?"":"disabled"}>Імпортувати ${nSel} авто</button></span></div>`;
+}
+function applyImport(){
+  const rows = IMP.rows.filter(r=>r.sel && !r.dup); if(!rows.length) return;
+  syncActive();
+  const date = IMP.date || todayISO(); let added = 0, upd = 0, first = "";
+  rows.forEach(r=>{
+    let e = findMatch(r); const liq = r.full ? Math.max(0, r.res) : 0, grp = r.group==="Без підрозділу" ? "" : r.group;
+    if(!e){
+      const d = vehDefaults("empty");
+      Object.assign(d.card, {id: r.inv || nextId(), inv_no: r.inv, plate: r.plate, make: r.make, model: r.model, vin: r.vin, branch: grp, notes: "З обліку: "+r.desc, body:"", fuel:"", own:"", start_date: todayISO(), cur_date: todayISO()});
+      Object.assign(d.veh, {name: r.name || r.plate, price: r.cost, dep_method:"years", life_years:5, residual_pct:0, book_on:true, acc_dep:r.dep, acc_date:date, liq_uah:liq});
+      e = {uid:newUid(), data:d}; S.fleet.push(e); added++;
+    } else {
+      const c = e.data.card;
+      if(!c.inv_no && r.inv) c.inv_no = r.inv; if(!c.plate) c.plate = r.plate; if(!c.make) c.make = r.make; if(!c.model) c.model = r.model; if(!c.vin && r.vin) c.vin = r.vin; if(!c.branch && grp) c.branch = grp;
+      Object.assign(e.data.veh, {price:r.cost, book_on:true, acc_dep:r.dep, acc_date:date, liq_uah:liq});
+      upd++;
+    }
+    if(!first) first = e.uid;
+  });
+  let del = false;
+  if(IMP.delDemo && IMP.demoUid && S.fleet.length>1){ S.fleet = S.fleet.filter(e=>e.uid!==IMP.demoUid); Object.values(S.sheet||{}).forEach(mo=>{ delete mo[IMP.demoUid]; }); del = true; }
+  if(!S.fleet.find(e=>e.uid===S.active)) S.active = first || S.fleet[0].uid;
+  Object.assign(S, clone(S.fleet.find(e=>e.uid===S.active).data));
+  LAST_IMPORT = {file:IMP.file, added, upd, del, date};
+  closeImp(); save(); renderFields(); render();
+}
+function closeImp(){ const dl = document.getElementById("impDlg"); try{ dl.close(); }catch(e){ dl.removeAttribute("open"); } IMP = null; }
+document.getElementById("impDlg").addEventListener("change", e=>{ e.stopPropagation(); const el = e.target; if(!IMP) return;
+  if(el.dataset.impr!==undefined){ IMP.rows[+el.dataset.impr].sel = el.checked; renderImp(); }
+  else if(el.dataset.impg!==undefined){ IMP.rows.forEach(r=>{ if(r.group===el.dataset.impg && !r.dup) r.sel = el.checked; }); renderImp(); }
+  else if(el.id==="impDate") IMP.date = el.value;
+  else if(el.id==="impDemo") IMP.delDemo = el.checked;
+});
+document.getElementById("impDlg").addEventListener("input", e=>{ e.stopPropagation(); if(IMP && e.target.id==="impDate") IMP.date = e.target.value; });
+document.getElementById("impDlg").addEventListener("click", e=>{ const b = e.target.closest("[data-impact]"); if(!b || !IMP) return; e.stopPropagation(); if(b.dataset.impact==="go") applyImport(); else closeImp(); });
+document.getElementById("impDlg").addEventListener("cancel", ()=>{ IMP = null; });
+document.getElementById("fXlsx").addEventListener("change", async e=>{
+  e.stopPropagation(); const f = e.target.files[0]; e.target.value = ""; if(!f) return;
+  try{ const g = await readXlsx(f), p = parseFleetGrid(g); if(p.error) throw new Error(p.error); if(!p.rows.length) throw new Error("не знайдено жодного рядка з назвою авто й держномером."); openImp(f.name, g, p); }
+  catch(err){ alertSafe("Не вдалося прочитати Excel: " + ((err && err.message) || err)); }
+});
 function render(){
   const c = calc(S), t = calcTrip(S,c), r = calcRoute(S,c);
   renderFleet(c);
@@ -1988,11 +2325,12 @@ document.addEventListener("click", e=>{ const a=e.target.closest("a[data-goto]")
 const sel = document.getElementById("preset");
 sel.addEventListener("change", e=>{ e.stopPropagation(); loadVehicle(sel.value); sel.blur(); });
 document.addEventListener("click", e=>{
-  const row = e.target.closest("#tblFleet tr[data-uid]");
-  if(row && row.dataset.uid!==S.active){ loadVehicle(row.dataset.uid); return; }
+  const row = e.target.closest("#tblFleet tr[data-uid], #tblVal tr[data-uid]");
+  if(row && row.dataset.uid!==S.active){ const fromVal = !!row.closest("#tblVal"); loadVehicle(row.dataset.uid); if(fromVal){ const cw = document.getElementById("cardWrap"); if(cw){ S.open.cVal = true; const dt = cw.querySelector('details[data-open-id="cVal"]'); if(dt) dt.open = true; try{ cw.scrollIntoView({behavior:"smooth", block:"start"}); }catch(_){} } } return; }
   const b = e.target.closest("button[data-act]"); if(!b) return;
   const act = b.dataset.act;
-  if(act==="add") addVehicle(b.dataset.p);
+  if(act==="impxlsx") document.getElementById("fXlsx").click();
+  else if(act==="add") addVehicle(b.dataset.p);
   else if(act==="dup") dupVehicle();
   else if(act==="del") delVehicle();
   else if(act==="addmonth-card"){ const k = (document.getElementById("cardNewMonth").value||thisMonth()); if(!S.log.months[k]) S.log.months[k] = clone(MONTH0); S.log.sel = k; save(); renderFields(); render(); }
