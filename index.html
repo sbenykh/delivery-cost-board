@@ -2706,7 +2706,7 @@ const sel = document.getElementById("preset");
 sel.addEventListener("change", e=>{ e.stopPropagation(); loadVehicle(sel.value); sel.blur(); });
 document.addEventListener("click", e=>{
   const row = e.target.closest("#tblFleet tr[data-uid], #tblVal tr[data-uid]");
-  if(row && row.dataset.uid!==S.active){ const fromVal = !!row.closest("#tblVal"); loadVehicle(row.dataset.uid); if(fromVal){ const cw = document.getElementById("cardWrap"); if(cw){ S.open.cVal = true; const dt = cw.querySelector('details[data-open-id="cVal"]'); if(dt) dt.open = true; try{ cw.scrollIntoView({behavior:"smooth", block:"start"}); }catch(_){} } } return; }
+  if(row){ const fromVal = !!row.closest("#tblVal"); if(row.dataset.uid!==S.active) loadVehicle(row.dataset.uid); const cw = document.getElementById("cardWrap"); if(cw){ const gid = fromVal ? "cVal" : "cId"; S.open[gid] = true; const dt = cw.querySelector(`details[data-open-id="${gid}"]`); if(dt) dt.open = true; try{ cw.scrollIntoView({behavior:"smooth", block:"start"}); }catch(_){} } return; }
   const b = e.target.closest("button[data-act]"); if(!b) return;
   const act = b.dataset.act;
   if(act==="impxlsx") document.getElementById("fXlsx").click();
