@@ -2691,10 +2691,42 @@ document.getElementById("fImport").addEventListener("change", e=>{
   e.stopPropagation();
   const f = e.target.files[0]; if(!f) return;
   const rd = new FileReader();
-  rd.onload = ()=>{ try{ const s = JSON.parse(rd.result); if(!PRESETS[s.preset]) throw new Error("preset"); S = normalize(s); save(); renderFields(); renderChecks(); render(); }catch(err){ alertSafe("Не вдалося прочитати файл налаштувань."); } };
+  rd.onload = ()=>{
+    let inc;
+    try{ const s = JSON.parse(rd.result); if(!PRESETS[s.preset]) throw new Error("preset"); inc = normalize(s); }catch(err){ alertSafe("Не вдалося прочитати файл налаштувань."); return; }
+    if(hasOwnData()){
+      const nv = inc.fleet.filter(e=>!isDemoVeh(e.data)).length, nd = Object.keys(inc.drivers||{}).length;
+      if(confirmSafe(`У борді вже є ваші дані.\n\nOK — ДОДАТИ з файлу авто (${nv}) і водіїв (${nd}), яких ще немає. Наявні авто й водії не зміняться.\nСкасувати — інші варіанти.`)){ const r = mergeState(inc); save(); renderFields(); renderChecks(); render(); alertSafe(`Додано авто: ${r.added}, водіїв: ${r.dAdded}. Пропущено, бо вже є: авто ${r.skip}, водіїв ${r.dSkip}.`); return; }
+      if(!confirmSafe("ЗАМІНИТИ всі дані борду даними з файлу? Поточні авто, журнал факту й табель буде втрачено.")) return;
+    }
+    S = inc; save(); renderFields(); renderChecks(); render();
+  };
   rd.readAsText(f); e.target.value="";
 });
 function alertSafe(m){ try{ window.alert(m); }catch(e){} }
+// незаповнене демо-авто (шаблон «Фургон», без номера, журналу й табеля)
+function isDemoVeh(d){ return d.preset==="van" && !(d.card&&d.card.plate) && !(d.card&&d.card.inv_no) && !Object.keys((d.log&&d.log.months)||{}).length; }
+function hasOwnData(){ syncActive(); return !(S.fleet.length===1 && isDemoVeh(S.fleet[0].data)) || Object.keys(S.drivers||{}).length>0; }
+// додати з файлу нові авто (збіг за інв. № або держномером) і нових водіїв (збіг за ПІБ); наявні не змінюються
+function mergeState(inc){
+  syncActive();
+  const r = {added:0, skip:0, dAdded:0, dSkip:0};
+  inc.fleet.forEach(e=>{
+    if(isDemoVeh(e.data)) return;
+    const c = e.data.card || {};
+    const m = S.fleet.find(x=>{ const xc = x.data.card || {}; return (c.inv_no && xc.inv_no===c.inv_no) || (c.plate && xc.plate && plateKey(xc.plate)===plateKey(c.plate)); });
+    if(m){ r.skip++; return; }
+    S.fleet.push({uid: S.fleet.some(x=>x.uid===e.uid) ? newUid() : e.uid, data: clone(e.data)}); r.added++;
+  });
+  Object.entries(inc.drivers||{}).forEach(([id,d])=>{
+    if(Object.values(S.drivers).some(x=>drvKey(x.name)===drvKey(d.name))){ r.dSkip++; return; }
+    S.drivers[S.drivers[id] ? "d"+newUid() : id] = clone(d); r.dAdded++;
+  });
+  const demo = S.fleet.find(x=>isDemoVeh(x.data) && !Object.values(S.sheet||{}).some(mo=>mo[x.uid] && Object.keys(mo[x.uid]).length));
+  if(r.added && demo && S.fleet.length>1){ S.fleet = S.fleet.filter(x=>x!==demo); if(S.active===demo.uid) S.active = S.fleet[0].uid; }
+  Object.assign(S, clone(S.fleet.find(x=>x.uid===S.active).data));
+  return r;
+}
 document.getElementById("bCopy").addEventListener("click", ()=>{
   const {c,t,r} = window.__last; const m=S.ops.margin_pct/100, vk=S.ops.vat_payer?1+VAT:1;
   const txt = [
