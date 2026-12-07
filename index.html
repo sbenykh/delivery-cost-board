@@ -2348,7 +2348,7 @@ function renderFleet(c){
   const oio = document.querySelector('[data-out="oil"]');
   if(oio) oio.innerHTML = oilHTML(S);
   const loo = document.querySelector('[data-out="loc"]');
-  if(loo){ const ae = document.activeElement; if(!(ae && loo.contains(ae) && ae.tagName==="INPUT" && ae.type==="text")) loo.innerHTML = locOutHTML(S); }
+  if(loo){ const ae = document.activeElement; if(!(ae && loo.contains(ae) && ae.tagName==="INPUT" && (ae.type==="text"||ae.type==="date"))) loo.innerHTML = locOutHTML(S); }
   { const ri = S.log.sel ? document.querySelector(`#factForm [data-k="log.months.${S.log.sel}.rep_uah"]`) : null; // правка журналу викликає лише render(): підказку поля факту оновлюємо тут
     if(ri){ const sj = svcMonth(S, S.log.sel); ri.placeholder = repFactPh(sj) || "план"; let p = ri.parentElement, hh = null; for(let k=0; k<3 && p && !hh; k++){ hh = p.querySelector(".h"); p = p.parentElement; } if(hh) hh.textContent = repFactHint(sj); } }
   const svo = document.querySelector('[data-out="svc"]');
@@ -3214,8 +3214,21 @@ function askConfirm(msg){ return SHARED ? askChoice(msg, [{v:"", l:"Скасув
 let TOAST_T = 0;
 function toast(m){ let t = document.getElementById("toast"); if(!t){ t = document.createElement("div"); t.id = "toast"; t.className = "toast"; t.setAttribute("role","status"); document.body.appendChild(t); } t.textContent = m; t.hidden = false; clearTimeout(TOAST_T); TOAST_T = setTimeout(()=>{ t.hidden = true; }, 6000); }
 document.getElementById("bPrint").addEventListener("click", ()=>{ if(SHARED){ toast("Друк тут недоступний: відкрийте борд у браузері або збережіть сторінку як PDF через меню браузера."); return; } try{ window.print(); }catch(e){} });
+function copySharedJSON(){ try{ navigator.clipboard.writeText(JSON.stringify(S)).then(()=>toast("Дані борду скопійовано (JSON). Вставте їх у файл .json, щоб зберегти копію."), ()=>toast("Не вдалося скопіювати: браузер заборонив доступ до буфера.")); }catch(e){ toast("Не вдалося скопіювати."); } }
+async function saveSharedFile(){
+  let dl = null;
+  try{ dl = window.claude && window.claude.use ? await window.claude.use("downloads") : null; }catch(e){ dl = null; }
+  if(!dl){ copySharedJSON(); return; }
+  try{
+    const r = await dl.save({filename: "delivery-cost-board-" + todayISO() + ".json", data: JSON.stringify(S, null, 2)});
+    if(r && r.status === "saved") toast("Файл збережено.");
+  }catch(e){
+    const c = e && e.code;
+    toast(c === "declined" ? "Збереження скасовано." : c === "rate_limited" ? "Зачекайте кілька секунд і спробуйте ще раз." : "Не вдалося зберегти файл. Спробуйте ще раз.");
+  }
+}
 document.getElementById("bExport").addEventListener("click", ()=>{
-  if(SHARED){ syncActive(); try{ navigator.clipboard.writeText(JSON.stringify(S)).then(()=>toast("Дані борду скопійовано (JSON). Вставте їх у файл .json, щоб зберегти копію."), ()=>toast("Не вдалося скопіювати: браузер заборонив доступ до буфера.")); }catch(e){ toast("Не вдалося скопіювати."); } return; }
+  if(SHARED){ syncActive(); saveSharedFile(); return; }
   const blob = new Blob([JSON.stringify(S,null,2)],{type:"application/json"});
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
   a.download = "delivery-cost-settings.json"; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},500);

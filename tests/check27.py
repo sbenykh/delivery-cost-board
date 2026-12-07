@@ -222,6 +222,16 @@ with sync_playwright() as p:
         ck("20b примітка набрана повністю, фокус на місці", v == ["test-note", "card.loc_hist.0.note"], v)
         pg.evaluate("document.activeElement && document.activeElement.blur()")
 
+    # 20c. таблиця закріплень: поле дати не губить фокус під час набору з клавіатури
+    pg.evaluate("S.card.loc_hist = [{d:'%s', br:'UJ4', note:''}]; S.open.cAssign = true; save(); renderFields(); render();" % d_now); pg.wait_for_timeout(250)
+    ld = pg.query_selector('[data-k="card.loc_hist.0.d"]')
+    ck("20c поле дати закріплення", bool(ld))
+    if ld:
+        ld.scroll_into_view_if_needed(); ld.click(); pg.keyboard.type("11052026", delay=60); pg.wait_for_timeout(200)
+        v = pg.evaluate("[(document.activeElement.dataset||{}).k||'', document.activeElement.type||'']")
+        ck("20d фокус лишився в полі дати після набору", v == ["card.loc_hist.0.d", "date"], v)
+        pg.evaluate("document.activeElement && document.activeElement.blur()")
+
     # 11. телефон: без горизонтального переповнення з відкритими журналом, пробігом, оливою, шинами
     pg.set_viewport_size({"width":375,"height":812})
     # стан на цей крок: запис «ТО» видалено на кроці 8 — створюємо його знову
