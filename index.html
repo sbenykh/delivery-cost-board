@@ -778,7 +778,7 @@ const MONTH0 = {odo_start:"",odo_end:"",fuel_l:"",fuel_uah:"",rep_uah:"",tires_u
 const CARD0 = {id:"",plate:"",make:"",model:"",modification:"",trim:"",year:0,vin:"",body:"van",category:"B",gvw_t:0,volume_m3:0,pallets:0,dims:"",
   fuel:"diesel",engine_l:0,power_hp:0,euro:"",norm_l100:0,tank_l:0,own:"own",buy_date:"",lessor:"",lease_end:"",
   start_date:"",start_km:0,cur_date:"",cur_km:0,next_service_km:0,day_limit_km:0,osago_to:"",kasko_to:"",gc_to:"",inspect_to:"",tacho_to:"",
-  tires_size:"",tires_season:"summer",tires_date:"",status:"active",driver_name:"",branch:"",gps_id:"",equipment:"",notes:"",inv_no:"",tires_log:[],tsvc:[],loc_hist:[],oil_brand:"",oil_series:"",oil_spec:"",oil_visc:"",oil_vol:0,oil_km:0,oil_m:0,oil_last_km:0,oil_last_date:""};
+  tires_size:"",tires_season:"summer",tires_date:"",status:"active",driver_name:"",branch:"",gps_id:"",equipment:"",notes:"",inv_no:"",tires_log:[],tsvc:[],svc:[],loc_hist:[],oil_brand:"",oil_series:"",oil_spec:"",oil_visc:"",oil_vol:0,oil_km:0,oil_m:0,oil_last_km:0,oil_last_date:""};
 const VEH_BOOK0 = {tire_mode:"one",ts_cost:0,ts_life:0,tw_cost:0,tw_life:0,tire_w_from:11,tire_w_to:3,book_on:false,acc_dep:0,acc_date:"",liq_uah:0,renew_price:0,renew_year:"",renew_skip:false};
 // Оновлення парку (спільні правила). growth_pct = прогноз інфляції НБУ на 2027 р. (Інфляційний звіт, жовтень 2026)
 const RENEW0 = {cycle_years:7, km_limit:0, resale_pct:0, growth_pct:7.3, fin:"cash", adv_pct:0, deposit_pct:0, fund_uah:0, cost_mode:"book"};
@@ -1153,6 +1153,7 @@ const CARD_GROUPS = [
   {k:"card.oil_last_km",l:"Остання заміна — пробіг",u:"км"},
   {k:"card.oil_last_date",l:"Остання заміна — дата",t:"date"}
  ], out:"oil"},
+ {id:"cSvc", title:"🔧 Ремонти і ТО — журнал", fields:[], out:"svc"},
  {id:"cAssign", title:"👤 Закріплення і статус", fields:[
   {k:"card.status",l:"Статус",t:"select",o:STATUS},
   {k:"card.driver_name",l:"Закріплений водій",t:"text"},
@@ -1313,6 +1314,7 @@ function dupVehicle(){
   syncActive();
   const d = pickVeh(S); d.card.id = nextId(); d.card.plate = ""; d.card.vin = ""; d.card.driver_name = ""; d.card.gps_id = "";
   d.card.start_date = todayISO(); d.card.cur_date = todayISO(); d.card.start_km = 0; d.card.cur_km = 0; d.card.next_service_km = 0;
+  d.card.svc = []; d.card.tsvc = []; d.card.oil_last_km = 0; d.card.oil_last_date = ""; // журнали й остання заміна оливи — факти іншого авто
   d.log = clone(LOG0);
   const uid = newUid(); S.fleet.push({uid, data:d}); loadVehicle(uid);
 }
@@ -1391,6 +1393,30 @@ function tireKm(s){
 const seasonOf = (v, month) => v.tire_mode!=="season" ? "all" : (winterMonths(v).includes(month) ? "winter" : "summer");
 /* шини як спільний склад парку: витрати розносяться на активні авто рівними частками */
 /* шиномонтаж: журнал робіт у картці авто */
+/* ---------- журнал «Ремонти і ТО» (card.svc) ---------- */
+const SVC = [["to","🗓️ ТО (регламентне)"],["oil","🛢️ Заміна оливи"],["repair","🔧 Ремонт"],["parts","⚙️ Запчастини"],["diag","🔍 Діагностика"],["acc","💥 Ремонт після ДТП"],["other","Інше"]];
+const SVC_CUR = ["repair","parts","other"]; // що входить у норматив «поточний ремонт, грн/км»
+const yearAgoISO = () => { const t = todayISO(); return (+t.slice(0,4)-1) + t.slice(4); }; // порівнюється як рядок
+const svcList = card => (((card||{}).svc)||[]).filter(x=>x);
+const svcD = x => (x && typeof x.d==="string" && /^\d{4}-\d{2}-\d{2}$/.test(x.d)) ? x.d : ""; // лише дата РРРР-ММ-ДД; інше (з імпорту) — «запис без дати»
+// останній запис виду — одна подія: найпізніша дата, за рівних дат — більший пробіг
+function svcLatest(card, type){ return svcList(card).filter(x=>x.type===type).reduce((a,x)=>(!a || svcD(x)>svcD(a) || (svcD(x)===svcD(a) && (+x.km||0)>=(+a.km||0))) ? x : a, null); }
+function svcLast(card, type){ const L = svcList(card).filter(x=>x.type===type);
+  return {km: L.reduce((a,x)=>Math.max(a, +x.km||0), 0), d: L.reduce((a,x)=>(x.d && x.d>a) ? x.d : a, "")}; }
+function svcInfo(s){
+  const L = svcList(s.card), y = yearAgoISO(), dated = L.filter(x=>svcD(x)), last12 = dated.filter(x=>x.d>y);
+  const sumOf = A => A.reduce((a,x)=>a+(+x.cost||0),0);
+  const sum12 = sumOf(last12), cur12 = sumOf(last12.filter(x=>SVC_CUR.includes(x.type)));
+  const first = dated.reduce((a,x)=>(!a || x.d<a) ? x.d : a, "");
+  // період усереднення: 12 міс., а якщо журнал молодший — від першого запису; менше 3 міс. — замало даних для порівняння з нормативом
+  const short = !!first && first>y, mCov = short ? (new Date(todayISO()) - new Date(first))/864e5/30.4375 : 12, enough = !!first && mCov>=3;
+  const ki = kmInfo(s), byFact = isFinite(ki.avg) && ki.avg>0, kmM = byFact ? ki.avg : (+((s.ops||{}).km_month)||0), kmP = kmM*mCov;
+  return {n:L.length, n12:last12.length, sum12, cur12, first, short, mCov, enough, noDate: L.length-dated.length, perMonth: enough ? sum12/mCov : null,
+          kmM, kmSrc: byFact ? "фактичний середній пробіг" : "плановий пробіг", perKm: enough && kmP>0 ? sum12/kmP : null, curKm: enough && kmP>0 ? cur12/kmP : null};
+}
+function svcMonth(s, ym){ const f = A => (A||[]).filter(x=>svcD(x).slice(0,7)===ym), sm = A => A.reduce((a,x)=>a+(+x.cost||0),0);
+  const a = f((s.card||{}).svc), t = f((s.card||{}).tsvc);
+  return {n:a.length+t.length, svc:sm(a), ts:sm(t), sum:sm(a)+sm(t)}; }
 const TSVC = [["swap_w","❄️ Перевзувка на зимові"],["swap_s","☀️ Перевзувка на літні"],["repair","Ремонт проколу / порізу"],["balance","Балансування, розвал"],["storage","Зберігання шин"],["other","Інше"]];
 function tsvcInfo(s){
   const L = ((s.card||{}).tsvc)||[], y = (()=>{ const d = new Date(); d.setFullYear(d.getFullYear()-1); return d.toISOString().slice(0,10); })();
@@ -1941,13 +1967,14 @@ function calcFact(s, key){
     drvEmp = calcDriver(sd).employer; drvSrc = "факт";
   } else drvEmp = p.driverMonth;
   const row = (name, plan, fact, src) => ({name, plan, fact, src});
+  const sj = svcMonth(s, key), repPlan = p.repVarKm*km + p.repFixedM;
   const pick = (v, plan) => isSet(v) ? [+v, "факт"] : [plan, "план"];
   const fuelPlan = (p.fuelKm + p.adblueKm)*km;
   const fuelFact = isSet(m.fuel_uah) ? [+m.fuel_uah/vk + p.adblueKm*km, "факт"] : [fuelPlan, "план"];
   const rows = [
     row("Пальне (+AdBlue за планом)", fuelPlan, fuelFact[0], fuelFact[1]),
     row("Шини (покупка)", p.tiresKm*km, ...pick(m.tires_uah, p.tiresKm*km)),
-    row("Ремонт і ТО", p.repVarKm*km + p.repFixedM, ...pick(m.rep_uah, p.repVarKm*km + p.repFixedM)),
+    Object.assign(row("Ремонт і ТО", repPlan, ...(isSet(m.rep_uah) ? [+m.rep_uah, "факт"] : sj.sum>0 ? [sj.sum, "факт"] : [repPlan, "план"])), {warn: (isSet(m.rep_uah) && sj.sum>0 && Math.abs(+m.rep_uah - sj.sum)>0.5) ? `у журналах картки ${uah(sj.sum)}` : ""}),
     row("Амортизація і капітал", p.depKm*km + p.depMonth + p.capMonth, p.depKm*km + p.depMonth + p.capMonth, "план"),
     row("Страхування", p.insMonth, ...pick(m.ins_uah, p.insMonth)),
     row("Інші постійні", p.otherMonth, ...pick(m.fx_uah, p.otherMonth)),
@@ -1964,12 +1991,14 @@ function calcFact(s, key){
   return {ok:true, fk, km, rows, totPlan, totFact, kmPlan: totPlan/km, kmFact: totFact/km, var: totFact/totPlan-1, l100, price, nFact, planCons: s.veh.cons, norm: s.card.norm_l100};
 }
 function lastFact(s){ const keys = Object.keys(s.log.months).sort().reverse(); for(const k of keys){ const f = calcFact(s,k); if(f && f.ok) return {key:k, f}; } return null; }
+const repFactPh = sj => sj.sum>0 ? "з журналів: "+fmt(sj.sum,0) : "";
+const repFactHint = sj => sj.sum>0 ? `У журналах картки за місяць: ${fmt(sj.sum,0)} грн (ремонти й ТО ${fmt(sj.svc,0)} + шиномонтаж ${fmt(sj.ts,0)}). Порожнє поле = беремо цю суму; введене число має пріоритет` : "Порожньо = сума з журналів картки («Ремонти і ТО» + шиномонтаж) за цей місяць; якщо записів немає — план";
 function factFormHTML(){
   const key = S.log.sel, m = S.log.months[key];
   if(!m) return `<div class="card"><p class="muted">Додайте місяць кнопкою «➕ Додати місяць», щоб вести факт для цього авто.</p></div>`;
   const P = `log.months.${key}.`;
   const grade = isGrade(S);
-  const autoStart = factKm(S, key).start;
+  const autoStart = factKm(S, key).start, sj = svcMonth(S, key);
   const groups = [
     {g:"🛣️ Пробіг", it:[
       {k:P+"odo_start",l:"Одометр на початок місяця",u:"км",opt:true,ph:isFinite(autoStart)?"авто: "+fmt(autoStart,0):"авто",h:"Порожньо = кінець попереднього місяця або старт у картці авто"},
@@ -1980,7 +2009,7 @@ function factFormHTML(){
       {k:P+"fuel_uah",l:"Сума заправок (як оплачено, з ПДВ)",u:"грн",opt:true}
     ]},
     {g:"🔧 Витрати за фактом", it:[
-      {k:P+"rep_uah",l:"Ремонт і ТО (усі роботи й запчастини)",u:"грн",opt:true},
+      {k:P+"rep_uah",l:"Ремонт і ТО (усі роботи й запчастини)",u:"грн",opt:true,ph:repFactPh(sj),h:repFactHint(sj)},
       {k:P+"tires_uah",l:"Шини (покупка)",u:"грн",opt:true},
       {k:P+"ins_uah",l:"Страхування за місяць",u:"грн",opt:true},
       {k:P+"fx_uah",l:"Інші постійні (GPS, стоянка, зв'язок…)",u:"грн",opt:true},
@@ -2015,7 +2044,7 @@ function renderFact(){
       <div class="step"><div class="l">Витрати факт</div><div class="v">${uah(f.totFact)}</div><div class="small muted">план ${uah(f.totPlan)} (${f.var>=0?"+":""}${pct(f.var)})</div></div>
       <div class="step"><div class="l">Пальне, л/100 км</div><div class="v">${fmt(f.l100,1)}</div><div class="small muted">план ${fmt(f.planCons,1)}${f.norm>0?` · норма ${fmt(f.norm,1)}`:""}${isFinite(f.price)?` · ${fmt(f.price)} грн/л`:""}</div></div></div>`;
     tb.innerHTML = `<thead><tr><th>Стаття</th><th class="n">План</th><th class="n">Факт</th><th class="n">Відхилення</th></tr></thead><tbody>${
-      f.rows.map(r=>{ const d = r.fact - r.plan; return `<tr><td>${r.name}<span class="src-tag ${r.src==="факт"?"isfact":""}">${r.src}</span></td><td class="n">${uah(r.plan)}</td><td class="n">${uah(r.fact)}</td><td class="n" style="color:${d>0.5?"var(--bad)":d<-0.5?"var(--good)":"inherit"}">${d>0?"+":""}${uah(d)}</td></tr>`; }).join("")
+      f.rows.map(r=>{ const d = r.fact - r.plan; return `<tr><td>${r.name}<span class="src-tag ${r.src==="факт"?"isfact":""}">${r.src}</span>${r.warn?` <span class="pill warn">${esc(r.warn)}</span>`:""}</td><td class="n">${uah(r.plan)}</td><td class="n">${uah(r.fact)}</td><td class="n" style="color:${d>0.5?"var(--bad)":d<-0.5?"var(--good)":"inherit"}">${d>0?"+":""}${uah(d)}</td></tr>`; }).join("")
     }<tr class="tot"><td>Разом</td><td class="n">${uah(f.totPlan)}</td><td class="n">${uah(f.totFact)}</td><td class="n">${f.totFact-f.totPlan>0?"+":""}${uah(f.totFact-f.totPlan)}</td></tr>
      <tr class="hl"><td><b>Собівартість 1 км</b></td><td class="n">${fmt(f.kmPlan)}</td><td class="n"><b>${fmt(f.kmFact)}</b></td><td class="n">${f.var>=0?"+":""}${pct(f.var)}</td></tr></tbody>`;
     const big = f.rows.filter(r=>r.src==="факт").map(r=>({...r,d:r.fact-r.plan})).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d))[0];
@@ -2044,8 +2073,10 @@ function kmInfo(s){
   const days = (cd.start_date && cd.cur_date) ? (new Date(cd.cur_date) - new Date(cd.start_date))/86400000 : NaN;
   const months = days/30.4375;
   const avg = (isFinite(driven) && months>=0.5) ? driven/months : NaN;
-  const toService = (cd.next_service_km>0 && cd.cur_km>0) ? cd.next_service_km - cd.cur_km : NaN;
-  return {driven,days,months,avg,toService};
+  const lastTo = svcLast(cd,"to").km, toInt = +((s.rep||{}).to_interval)||0, manNext = +cd.next_service_km||0;
+  const jNext = (lastTo>0 && toInt>0) ? lastTo + toInt : 0, nextKm = Math.max(manNext, jNext);
+  const toService = (nextKm>0 && cd.cur_km>0) ? nextKm - cd.cur_km : NaN;
+  return {driven,days,months,avg,toService,nextKm,lastTo,nextSrc: jNext>0 && jNext>=manNext ? "journal" : "manual"};
 }
 /* ---------- табель і звірка ---------- */
 const WD = ["нд","пн","вт","ср","чт","пт","сб"];
@@ -2292,6 +2323,7 @@ function renderFleet(c){
     cDocs: worst ? `${worst.l}: ${worst.st.txt}` : "строки не заповнені",
     cVal: S.veh.price>0 ? `${uah(S.veh.price)}${c.dep.book?` · знос ${pct(c.dep.acc/S.veh.price,0)}`:""} · ${c.dep.full?"замортизовано":S.veh.dep_method==="km"?fmt(c.depKm)+" грн/км":uah(c.depMonth)+"/міс"}` : "вартість не вказана",
     cTires: [cd.tires_size, lbl(SEASON,cd.tires_season)].filter(Boolean).join(" · "),
+    cSvc: (i=>i.n ? `${i.n} зап. · ${uah(i.sum12)} за 12 міс.` : "записів немає")(svcInfo(S)),
     cAssign: `${lbl(STATUS,cd.status)}${cd.driver_name?` · ${cd.driver_name}`:""}`,
     cNotes: cd.equipment || ""
   };
@@ -2302,7 +2334,7 @@ function renderFleet(c){
     <tr><td>Період</td><td class="n">${isFinite(ki.days)?fmt(ki.days,0)+" дн. ("+fmt(ki.months,1)+" міс.)":"—"}</td></tr>
     <tr class="hl"><td>Фактичний середній пробіг</td><td class="n">${isFinite(ki.avg)?fmt(ki.avg,0)+" км/міс":"замало даних (потрібно ≥ 2 тижні)"}</td></tr>
     <tr><td>У розрахунку собівартості</td><td class="n">${fmt(S.ops.km_month,0)} км/міс</td></tr>
-    <tr><td>До наступного ТО</td><td class="n">${isFinite(ki.toService)?(ki.toService<0?"❌ прострочено на "+fmt(-ki.toService,0)+" км":fmt(ki.toService,0)+" км"):"—"}</td></tr></tbody></table>
+    <tr><td>До наступного ТО${isFinite(ki.toService) && ki.nextSrc==="journal"?` <span class="small muted">(за журналом: ТО на ${fmt(ki.lastTo,0)} км + інтервал)</span>`:""}</td><td class="n">${isFinite(ki.toService)?(ki.toService<0?"❌ прострочено на "+fmt(-ki.toService,0)+" км":fmt(ki.toService,0)+" км"):"—"}</td></tr></tbody></table>
     ${isFinite(ki.avg)?`<button type="button" data-act="usekm" style="margin-top:6px">↪ Підставити ${fmt(Math.round(ki.avg),0)} км/міс у розрахунок</button>`:""}
     <p class="small muted">Оновлюйте поточний пробіг і дату (наприклад, щотижня з GPS або одометра), і борд порахує фактичний середній пробіг.</p>`;
   Object.keys(S.log.months).forEach(k=>{
@@ -2316,9 +2348,20 @@ function renderFleet(c){
   const oio = document.querySelector('[data-out="oil"]');
   if(oio) oio.innerHTML = oilHTML(S);
   const loo = document.querySelector('[data-out="loc"]');
-  if(loo) loo.innerHTML = locOutHTML(S);
+  if(loo){ const ae = document.activeElement; if(!(ae && loo.contains(ae) && ae.tagName==="INPUT" && ae.type==="text")) loo.innerHTML = locOutHTML(S); }
+  { const ri = S.log.sel ? document.querySelector(`#factForm [data-k="log.months.${S.log.sel}.rep_uah"]`) : null; // правка журналу викликає лише render(): підказку поля факту оновлюємо тут
+    if(ri){ const sj = svcMonth(S, S.log.sel); ri.placeholder = repFactPh(sj) || "план"; let p = ri.parentElement, hh = null; for(let k=0; k<3 && p && !hh; k++){ hh = p.querySelector(".h"); p = p.parentElement; } if(hh) hh.textContent = repFactHint(sj); } }
+  const svo = document.querySelector('[data-out="svc"]');
+  if(svo){ if(!svo.querySelector("[data-svctbl]")) svo.innerHTML = '<div data-svcsum="1"></div><div data-svctbl="1"></div>';
+    svo.querySelector("[data-svcsum]").innerHTML = svcSumHTML(S, c);
+    const tb = svo.querySelector("[data-svctbl]"), ae = document.activeElement;
+    if(!(ae && tb.contains(ae) && /^(INPUT|SELECT)$/.test(ae.tagName))) tb.innerHTML = svcTableHTML(S); }
   const tio = document.querySelector('[data-out="tires"]');
-  if(tio) tio.innerHTML = tiresOutHTML(S, c);
+  if(tio){ const ae = document.activeElement, h = tiresOutHTML(S, c);
+    if(ae && tio.contains(ae) && /^(INPUT|SELECT)$/.test(ae.tagName)){ // у таблиці набирають: оновлюємо лише підсумкові абзаци, таблицю не чіпаємо (інакше губиться фокус)
+      const tmp = document.createElement("div"); tmp.innerHTML = h; const oldP = tio.querySelectorAll(":scope > p"), newP = tmp.querySelectorAll(":scope > p");
+      if(oldP.length===newP.length) oldP.forEach((p,i)=>{ if(p.innerHTML!==newP[i].innerHTML) p.innerHTML = newP[i].innerHTML; }); }
+    else tio.innerHTML = h; }
   const vio = document.querySelector('[data-out="vin"]');
   if(vio){ const vc = vinCheck(S.card.vin, S.active); vio.innerHTML = `<p class="small"><span class="pill ${vc.cls}">${vc.cls==="ok"?"✅":"⚠️"} ${esc(vc.txt)}</span></p>`; }
   const eo = document.querySelector('[data-out="eng"]');
@@ -2332,12 +2375,17 @@ const OE_TYRES = [{"make": "opel", "model": "combo", "gen": "Combo E Cargo (2019
 const oeTyres = card => { const mk = (card.make||"").toLowerCase().trim(), md = (card.model||"").toLowerCase().trim(); return OE_TYRES.find(x=>x.make===mk && x.model===md) || null; };
 const OIL_OE = [{"make": "opel", "model": "combo", "eng": "1.5 BlueHDi / CDTI (DV5RC), Combo E 2019+", "brand": "TotalEnergies", "series": "Quartz Ineo First (перша заливка PSA/Stellantis)", "spec": "PSA B71 2312 (ACEA C2)", "visc": "0W-30", "vol": 4.0, "km": 25000, "m": 12, "src": ["https://cararac.com/engine_oil/opel/combo.html", "https://autokarma.pl/opel-combo-e-15-cdti/", "https://carwiki.de/?p=207373"], "note": "Для версій 96 кВт — 25 000 км, для 56/75 кВт — 30 000 км / 12 міс."}, {"make": "renault", "model": "master", "eng": "2.3 dCi (M9T), Master III", "brand": "Castrol", "series": "GTX RN-SPEC (рекомендація Renault Україна)", "spec": "Renault RN0720 (з DPF); RN17 — Euro 6d", "visc": "5W-30", "vol": 8.0, "km": 40000, "m": 0, "src": ["https://www.autohints.com/renault-m9t-23l-110hp-inline-4-cylinder-engine-13106", "https://www.autohints.com/renault-m9t-23l-130hp-inline-4-cylinder-engine-13104", "https://cdn.group.renault.com/ren/ua/2025/09/08/motor-oil-catalog.pdf.asset.pdf/58fd2c4229.pdf"], "note": "40 000 км — заводський інтервал; експерти радять для автопарку скорочувати вдвічі. Термін у місяцях у джерелах не знайдено."}, {"make": "hyundai", "model": "tucson", "eng": "Smartstream G1.6 T-GDi, NX4 (Європа)", "brand": "Shell", "series": "Helix Ultra SN Plus (рекомендація Hyundai)", "spec": "API SN PLUS/SP або ILSAC GF-6", "visc": "0W-20", "vol": 4.8, "km": 15000, "m": 12, "src": ["https://ownersmanual.hyundai.com/full_webhelp/NX4/2025/en_GN/idcd4ca75644f.html", "https://ownersmanual.hyundai.com/full_webhelp/NX4/2025/en_GN/id716a9627f96.html", "https://www.hyundai.ru/media/warranty/NewTucson.pdf"], "note": "Для дизеля D2.0 з DPF — ACEA C5/C3/C2, 5,6 л."}, {"make": "fiat", "model": "fiorino", "eng": "1.3 Multijet, Fiorino III", "brand": "Petronas", "series": "Selenia WR Forward 0W-30 (Euro 6) / Selenia WR 5W-30 (Euro 5)", "spec": "FIAT 9.55535-DS1 (Euro 6) / 9.55535-S1 (Euro 5)", "visc": "0W-30 / 5W-30", "vol": 3.9, "km": 35000, "m": 24, "src": ["https://www.manualslib.com/manual/2404741/Fiat-Fiorino.html?page=182", "https://www.repareo.de/oelwechsel-fiat-fiorino/", "https://www.repareo.de/oelwechsel-fiat-doblo/"], "note": "3,9 л з фільтром — Euro 6; Euro 5 — 3,2 л. Інтервал взято за Doblo з тим самим мотором 1.3 Multijet."}, {"make": "fiat", "model": "doblo", "eng": "1.3 Multijet, Doblo 263", "brand": "Petronas", "series": "Selenia WR 5W-30 (Euro 5) / Selenia WR Forward 0W-30 (Euro 6)", "spec": "FIAT 9.55535-S1 (Euro 5) / 9.55535-DS1 (Euro 6)", "visc": "5W-30 / 0W-30", "vol": 3.2, "km": 30000, "m": 24, "src": ["https://cararac.com/engine_oil/fiat/doblo.html", "https://www.repareo.de/oelwechsel-fiat-doblo/"], "note": "3,2 л — Euro 4/5; Euro 6 — 4,1 л. 1.6 Multijet — 4,9 л."}, {"make": "заз", "model": "lanos", "eng": "1.5 бензин, Lanos / Lanos Cargo", "brand": "—", "series": "виробник бренд не рекомендує", "spec": "API SG/SJ і вище (напівсинтетика)", "visc": "10W-40 / 5W-40", "vol": 3.75, "km": 7500, "m": 6, "src": ["https://cararac.com/engine_oil/chevrolet/lanos.html", "https://auto.ru/catalog/cars/zaz/zaz_lanos/reglament-to/"], "note": "Дані за Daewoo/Chevrolet Lanos з тим самим мотором. auto.ru подає регламент 10 000 км / 1 рік. Клас API — моя оцінка, у джерелах не знайдено."}, {"make": "renault", "model": "express", "eng": "1.5 Blue dCi (K9K), Express Van 2021+", "brand": "Castrol", "series": "GTX RN-SPEC (рекомендація Renault Україна)", "spec": "Renault RN17", "visc": "5W-30", "vol": 5.8, "km": 30000, "m": 24, "src": ["https://www.eurol.com/en/shop/oiladvisor/results/643dac275044f701f6bc860e5f2870e9", "https://cdn.group.renault.com/ren/ua/2025/09/08/motor-oil-catalog.pdf.asset.pdf/58fd2c4229.pdf"], "note": "Об'єм 5,7–5,9 л — для мотора K9K 872; точну модифікацію мотора Express не підтверджено. Допуск RN17 — за каталогом Renault для 1.5 Blue dCi."}, {"make": "renault", "model": "dokker", "eng": "1.5 dCi 90 DPF (K9K), Dokker Van", "brand": "Castrol", "series": "GTX RN-SPEC (рекомендація Renault Україна)", "spec": "Renault RN17 (старі DPF — RN0720)", "visc": "5W-30", "vol": 4.8, "km": 10000, "m": 12, "src": ["https://cdn.group.renault.com/ren/ua/2025/09/08/motor-oil-catalog.pdf.asset.pdf/58fd2c4229.pdf", "https://carwiki.de/dacia-dokker-oelwechsel/", "https://www.auto-abc.eu/Dacia-Dokker/v20330-2016/service"], "note": "75 к.с. — 4,4 л. Інтервал 10 000 км / 1 рік — за auto-abc для Dacia Dokker; дилерський регламент Renault Україна не знайдено."}];
 const oilOE = card => { const mk = (card.make||"").toLowerCase().trim(), md = (card.model||"").toLowerCase().trim(); return OIL_OE.find(x=>x.make===mk && x.model===md) || null; };
-function oilNext(c){ const r = {}; if(+c.oil_km>0 && +c.oil_last_km>0){ r.km = +c.oil_last_km + +c.oil_km; r.left = r.km - (+c.cur_km||0); } if(+c.oil_m>0 && c.oil_last_date){ const d = new Date(c.oil_last_date); d.setMonth(d.getMonth() + +c.oil_m); r.date = d.toISOString().slice(0,10); r.days = Math.round((d - new Date(todayISO()))/864e5); } return r; }
+function oilNext(c){ const r = {}, j = svcLatest(c,"oil"), mKm = +c.oil_last_km||0, mD = c.oil_last_date||"", jKm = j ? (+j.km||0) : 0, jD = svcD(j);
+  // точка відліку — одна подія: пізніша з картки й журналу (за датою; якщо дат немає — за пробігом)
+  r.fromJ = !!j && ((jD && mD) ? jD>=mD : (jKm>0 && mKm>0) ? jKm>=mKm : (!!jD || jKm>0));
+  const lastKm = r.fromJ ? jKm : mKm, lastD = r.fromJ ? jD : mD; r.needKm = r.fromJ && !(jKm>0) && +c.oil_km>0;
+  if(+c.oil_km>0 && lastKm>0){ r.km = lastKm + +c.oil_km; r.left = r.km - (+c.cur_km||0); } if(+c.oil_m>0 && lastD){ const d = new Date(lastD); d.setMonth(d.getMonth() + +c.oil_m); r.date = d.toISOString().slice(0,10); r.days = Math.round((d - new Date(todayISO()))/864e5); } return r; }
 function oilHTML(s){ const o = oilOE(s.card), c = s.card, n = oilNext(c);
   let h = "";
   if(n.km || n.date){ const bad = (n.left!=null && n.left<0) || (n.days!=null && n.days<0), warn = (n.left!=null && n.left<1500) || (n.days!=null && n.days<30);
-    h += `<p class="small">🔧 Наступна заміна: ${n.km?`<b>${fmt(n.km,0)} км</b>${n.left!=null?` (залишилось ${fmt(n.left,0)} км)`:""}`:""}${n.km&&n.date?" або ":""}${n.date?`<b>${fmtDate(n.date)}</b>`:""} — що настане раніше. ${bad?'<span class="pill bad">прострочено</span>':warn?'<span class="pill warn">скоро</span>':""}</p>`; }
+    h += `<p class="small">🔧 Наступна заміна: ${n.km?`<b>${fmt(n.km,0)} км</b>${n.left!=null?` (залишилось ${fmt(n.left,0)} км)`:""}`:""}${n.km&&n.date?" або ":""}${n.date?`<b>${fmtDate(n.date)}</b>`:""} — що настане раніше. ${bad?'<span class="pill bad">прострочено</span>':warn?'<span class="pill warn">скоро</span>':""}${n.fromJ?' <span class="muted">Остання заміна — за журналом «Ремонти і ТО».</span>':""}</p>`; }
   else h += `<p class="small muted">Вкажіть пробіг і дату останньої заміни — борд порахує наступну.</p>`;
+  if(n.needKm) h += `<p class="small"><span class="pill warn">У записі «Заміна оливи» в журналі немає пробігу</span> — нагадування за кілометрами не рахується, доки не вкажете пробіг у журналі.</p>`;
   if(!o) return h + `<p class="small muted">🔎 Рекомендацій виробника для «${esc([c.make,c.model].join(" "))}» у довіднику немає.</p>`;
   const diff = (c.oil_visc && c.oil_visc!==o.visc) || (+c.oil_vol>0 && Math.abs(+c.oil_vol - o.vol)>0.05);
   h += `<div class="note small">🛢️ <b>Рекомендація виробника (${esc(o.eng)}):</b> ${esc(o.brand)} ${esc(o.series)}; допуск <b>${esc(o.spec)}</b>; в'язкість <b>${esc(o.visc)}</b>; об'єм <b>${fmt(o.vol,2)} л</b>; інтервал <b>${fmt(o.km,0)} км${o.m?` / ${o.m} міс`:""}</b>.${o.note?` ${esc(o.note)}`:""}
@@ -2350,6 +2398,33 @@ function oeHTML(s){ const o = oeTyres(s.card), cur = s.card.tires_size||"";
   return `<div class="note small" style="margin-bottom:6px">🛞 <b>Штатні шини (${esc(o.gen)}):</b> базово <b>${esc(o.base)}</b>; також із заводу: ${o.alt.map(esc).join(", ")}.${o.note?` ${esc(o.note)}.`:""}
     ${cur && !all.includes(cur) ? ' <span class="pill warn">вказаний розмір не штатний</span>' : ""}${!cur?` <button type="button" data-act="oeset" data-v="${esc(o.base)}">Записати ${esc(o.base)}</button>`:""}
     <br><span class="muted">⚠️ Рік випуску в картці не вказаний, покоління визначене за моделлю — звірте з табличкою на стійці дверей. Джерела: ${o.src.map((u,i)=>`<a href="${u}" target="_blank" rel="noopener">${i+1}</a>`).join(", ")} (05.12.2026).</span></div>`; }
+function svcSumHTML(s, c){
+  const i = svcInfo(s), ki = kmInfo(s);
+  if(!i.n) return `<p class="small muted">Записуйте сюди кожне ТО, ремонт і куплені запчастини: дата, пробіг, сума. Планова собівартість від журналу не змінюється — борд лише показує факт поруч із нормативом. Шиномонтаж ведеться окремо в «🛞 Шини».</p>`;
+  const norm = c ? c.sub.plan.m + c.sub.acc.m + c.sub.diag.m : NaN, f = i.perMonth, d = f - norm;
+  const normOk = !!c && (+((s.ops||{}).km_month)>0 || !(c.repVarKm>0)); // норматив «на км» без планового пробігу в місяць не перерахувати
+  const normTxt = normOk ? `Норматив у собівартості: <b>${uah(norm)}/міс</b> <span class="muted">(плановий ремонт і ТО + ДТП + діагностика; без шиномонтажу й мийки)</span>`
+    : `Норматив на місяць порахувати не можна: плановий пробіг 0 км/міс, а норматив ремонту заданий на кілометр (${fmt(c?c.repVarKm:NaN)} грн/км)`;
+  let h = `<p class="small">📒 Факт за ${i.short?"час ведення журналу":"12 міс."}: <b>${uah(i.sum12)}</b> (${i.n12} зап.)${i.enough?` = <b>${uah(f)}/міс</b>${i.perKm!=null?` · <b>${fmt(i.perKm)} грн/км</b> <span class="muted">(${i.kmSrc} ${fmt(i.kmM,0)} км/міс)</span>`:` · <span class="muted">грн/км не рахується — немає пробігу км/міс</span>`}`:""}.
+    ${normTxt}${normOk && i.enough && isFinite(d) && Math.abs(d)>=1?` — факт ${d>0?"вищий":"нижчий"} на <b>${uah(Math.abs(d))}/міс</b>`:""}. <span class="muted">Журнал планову собівартість не змінює.</span></p>`;
+  if(!i.enough) h += `<p class="small muted">⚠️ ${i.first?`Журнал ведеться з ${esc(fmtDate(i.first))} — менше 3 місяців`:"У записах немає дат"}: замало даних, щоб порівнювати факт із нормативом.</p>`;
+  else if(i.short) h += `<p class="small muted">⚠️ Журнал ведеться з ${esc(fmtDate(i.first))} (${fmt(i.mCov,1)} міс.) — середнє пораховано за цей період, а не за рік.</p>`;
+  if(i.noDate) h += `<p class="small"><span class="pill warn">Записів без дати: ${i.noDate}</span> — у підсумки вони не входять.</p>`;
+  if(i.curKm!=null && i.cur12>0) h += `<p class="small">Поточний ремонт за фактом (ремонт + запчастини + інше): <b>${fmt(i.curKm)} грн/км</b>, у нормативі зараз ${fmt(+s.rep.current_km||0)} грн/км. <button type="button" data-act="svnorm">↪ Записати ${fmt(i.curKm)} грн/км у норматив</button></p>`;
+  if(ki.lastTo>0 && !(+s.rep.to_interval>0)) h += `<p class="small muted">Щоб наступне ТО рахувалось від запису в журналі, вкажіть інтервал ТО у «Витрати → Ремонт і ТО → Плановий ремонт і ТО».</p>`;
+  else if(ki.nextSrc==="journal") h += `<p class="small">🗓️ Наступне ТО за журналом: <b>${fmt(ki.nextKm,0)} км</b> (останнє на ${fmt(ki.lastTo,0)} км + інтервал ${fmt(+s.rep.to_interval,0)} км).</p>`;
+  return h; }
+function svcTableHTML(s){
+  const L = (s.card.svc)||[];
+  return `<div class="tw"><table class="drvtbl"><thead><tr><th>Дата</th><th class="n">Пробіг, км</th><th>Робота</th><th class="n">Сума, грн</th><th>СТО / виконавець</th><th>Примітка</th><th></th></tr></thead><tbody>${L.map((x0,i)=>{ const x = x0||{}, P2 = `card.svc.${i}.`; return `<tr>
+      <td><input type="date" data-type="text" data-k="${P2}d" value="${esc(x.d||"")}"></td>
+      <td style="min-width:84px"><input type="text" inputmode="numeric" data-k="${P2}km" value="${+x.km>0?esc(String(x.km)):""}" style="text-align:right"></td>
+      <td style="min-width:170px"><select data-k="${P2}type" data-rerender="1">${SVC.map(([a,l])=>`<option value="${a}" ${x.type===a?"selected":""}>${l}</option>`).join("")}</select></td>
+      <td style="min-width:90px"><input type="text" inputmode="decimal" data-k="${P2}cost" value="${+x.cost>0?esc(String(x.cost).replace(".",",")):""}" style="text-align:right"></td>
+      <td style="min-width:120px"><input type="text" data-type="text" data-k="${P2}shop" value="${esc(x.shop||"")}"></td>
+      <td style="min-width:120px"><input type="text" data-type="text" data-k="${P2}note" value="${esc(x.note||"")}"></td>
+      <td><button type="button" data-act="svdel" data-i="${i}" title="Видалити">🗑️</button></td></tr>`; }).join("") || `<tr><td colspan="7" class="muted small">Записів ще немає.</td></tr>`}</tbody></table></div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"><button type="button" class="primary" data-act="svadd" data-type="to">➕ ТО</button><button type="button" data-act="svadd" data-type="oil">➕ Заміна оливи</button><button type="button" data-act="svadd" data-type="repair">➕ Ремонт</button><button type="button" data-act="svadd" data-type="parts">➕ Запчастини</button></div>`; }
 function tiresOutHTML(s, c){
   { const P = tyrePool(s), ts = tsvcInfo(s), L = s.card.tsvc||[];
     let h = oeHTML(s) + `<p class="small">🛞 Шини — спільний склад парку: на це авто <b>${uah(P.perCar)}/міс</b> (${uah(P.annual)} на рік ÷ 12 ÷ ${P.n} авто). <a href="#tires" data-goto="tires">Склад шин →</a></p>`;
@@ -3076,6 +3151,9 @@ document.addEventListener("click", e=>{
     L.push({d: todayISO(), odo: +S.card.cur_km||"", act: ti.mounted===st ? "off" : "on", set: v.tire_mode==="season" ? (ti.mounted && ti.mounted===st ? st : st) : "all", note:""}); save(); renderFields(); render(); }
   else if(act==="tsadd"){ S.card.tsvc = S.card.tsvc||[]; S.card.tsvc.push({d:todayISO(), type:b.dataset.type, cost:0, note:""}); save(); renderFields(); render(); const inps = document.querySelectorAll('[data-k^="card.tsvc."][data-k$=".cost"]'); if(inps.length) try{ inps[inps.length-1].focus(); }catch(_){} }
   else if(act==="tsdel"){ askConfirm("Видалити запис шиномонтажу?").then(ok=>{ if(ok){ S.card.tsvc.splice(+b.dataset.i,1); save(); renderFields(); render(); } }); }
+  else if(act==="svadd"){ S.card.svc = S.card.svc||[]; S.card.svc.push({d:todayISO(), km:0, type:b.dataset.type, cost:0, shop:"", note:""}); S.open.cSvc = true; save(); renderFields(); render(); const inps = document.querySelectorAll('[data-k^="card.svc."][data-k$=".km"]'); if(inps.length) try{ inps[inps.length-1].focus(); }catch(_){} }
+  else if(act==="svdel"){ askConfirm("Видалити запис журналу ремонтів?").then(ok=>{ if(ok){ S.card.svc.splice(+b.dataset.i,1); save(); renderFields(); render(); } }); }
+  else if(act==="svnorm"){ const i = svcInfo(S); if(i.curKm!=null && i.cur12>0){ S.rep.current_km = Math.round(i.curKm*100)/100; save(); renderFields(); render(); toast(`Норматив поточного ремонту: ${fmt(S.rep.current_km)} грн/км.`); } }
   else if(act==="oilset"){ const o = oilOE(S.card); if(o){ Object.assign(S.card, {oil_brand:o.brand, oil_series:o.series, oil_spec:o.spec, oil_visc:o.visc, oil_vol:o.vol, oil_km:o.km, oil_m:o.m}); save(); renderFields(); render(); toast("Записано рекомендації виробника."); } }
   else if(act==="oeset"){ S.card.tires_size = b.dataset.v; save(); renderFields(); render(); }
   else if(act==="locadd"){ const L = S.card.loc_hist = S.card.loc_hist||[], cur = locAt(S.card, todayISO()); L.push({d: todayISO(), br: branchList().find(b=>b!==cur) || branchList()[0], note:""}); save(); renderFields(); render(); }
